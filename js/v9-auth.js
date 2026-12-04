@@ -78,7 +78,10 @@
     if (statusPending) return statusPending;
     statusPending = (async function () {
       try {
-        var data = await request('status', null, 'GET');
+        var locks = root.navigator && root.navigator.locks;
+        var data = locks && typeof locks.request === 'function'
+          ? await locks.request('digiyar-auth-cookie-refresh', function () { return request('status', null, 'GET'); })
+          : await request('status', null, 'GET');
         if (data.signedIn && data.user) return setState(data);
         if (options && options.allowRefresh && root.navigator && root.navigator.locks) {
           try {
