@@ -129,7 +129,7 @@ async function loadCardTransferInstructions(){
  try{
   var token=await getMembershipAccessToken();
   if(!token){cardInstructions.textContent='برای دریافت اطلاعات کارت مقصد و ثبت انتقال، ابتدا وارد حساب کاربری شوید.';if(cardTransferForm)cardTransferForm.hidden=true;return}
-  var response=await fetch(API_BASE+'/api/billing/payment-instructions',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+  var response=await fetch(API_BASE+'/api/billing/payment-instructions',{method:'GET',cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
   var data=await response.json().catch(function(){return{}});
   if(!response.ok||!data.available||!data.instructions)throw new Error('card_transfer_not_configured');
   cardInstructions.textContent='بانک: '+data.instructions.bankName+' · به نام: '+data.instructions.cardHolder+' · شماره کارت: '+data.instructions.cardNumber;
