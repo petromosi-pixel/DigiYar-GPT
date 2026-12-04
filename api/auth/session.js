@@ -49,6 +49,10 @@ function writeSessionCookies(res, session) {
   ]);
 }
 
+function clearAccessCookie(res) {
+  res.setHeader('Set-Cookie', [serializeCookie(ACCESS_COOKIE, '', 0)]);
+}
+
 function clearSessionCookies(res) {
   res.setHeader('Set-Cookie', [
     serializeCookie(ACCESS_COOKIE, '', 0),
@@ -135,30 +139,16 @@ module.exports = async function cookieSessionHandler(req, res) {
 
   try {
     if (action === 'status' && req.method === 'GET') {
-      if (accessToken) {
-        const verified = await verifyAccessToken(config.base, config.apiKey, accessToken);
-        if (verified.ok) return send(res, 200, { signedIn: true, user: verified.user });
-        if (verified.status !== 401) return send(res, 502, { error: 'auth_service_unavailable' });
-      }
-      if (!refreshToken) {
-        if (accessToken) clearSessionCookies(res);
-        return send(res, 200, { signedIn: false, user: null });
-      }
-      const refreshedResponse = await supabaseRequest(config.base, config.apiKey, '/auth/v1/token?grant_type=refresh_token', {
-        method: 'POST', body: { refresh_token: refreshToken }
-      });
-      const refreshed = await refreshedResponse.json().catch(() => ({}));
-      if (!refreshedResponse.ok || !refreshed.access_token || !refreshed.refresh_token) {
-        if (isConfirmedInvalid(refreshedResponse.status, refreshed)) {
-          clearSessionCookies(res);
+      if (!accessToken) return send(res, 200, { signedIn: false, user: null });
+      const verified = await verifyAccessToken(config.base, config.apiKey, accessToken);
+      if (!verified.ok) {
+        if (verified.status === 401) {
+          clearAccessCookie(res);
           return send(res, 200, { signedIn: false, user: null });
         }
         return send(res, 502, { error: 'auth_service_unavailable' });
       }
-      const refreshedUser = await verifyAccessToken(config.base, config.apiKey, refreshed.access_token);
-      if (!refreshedUser.ok) return send(res, 502, { error: 'auth_session_validation_failed' });
-      writeSessionCookies(res, refreshed);
-      return send(res, 200, { signedIn: true, user: refreshedUser.user });
+      return send(res, 200, { signedIn: true, user: verified.user });
     }
 
     if (action === 'login' || action === 'signup') {
