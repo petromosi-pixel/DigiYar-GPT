@@ -4,7 +4,8 @@
 var CATALOG=window.DigiYarMembershipCatalog;
 if(!CATALOG)throw new Error('membership_catalog_not_loaded');
 var API_BASE=/vercel\.app$/i.test(window.location.hostname)?window.location.origin:'https://digi-yar-core.vercel.app';
-var CONFIG={version:'2.3.0',pricingStatus:'unconfigured',pricingReady:false,paymentEnabled:false,paymentMethods:{wallet:false,cardTransfer:false,zarinpal:false},discounts:Object.assign({},CATALOG.discounts),durations:Object.keys(CATALOG.discounts).map(function(months){return{months:Number(months),discount:CATALOG.discounts[months]}}),plans:JSON.parse(JSON.stringify(CATALOG.plans))};
+var CONFIG={version:'2.3.0',pricingStatus:'unconfigured',pricingReady:false,paymentEnabled:false,paymentMethods:{wallet:false,cardTransfer:false,zarinpal:false},discounts:{},durations:[],plans:JSON.parse(JSON.stringify(CATALOG.plans))};
+CONFIG.plans.professional.monthlyPrice=0;CONFIG.plans.commercial.monthlyPrice=0;
 var root=document.getElementById('v8MembershipPlans'),page=document.getElementById('dyMembershipPage');if(!root||!page)return;
 var fmt=new Intl.NumberFormat('fa-IR'),selectedPlan=null,selectedMonths=null;
 var durationToggle=root.querySelector('#v8MembershipDurationToggle'),durationPanel=root.querySelector('#v8MembershipDurations'),durationWrap=root.querySelector('#v8MembershipDurationWrap');
