@@ -28,6 +28,7 @@ The project currently has no membership, payment, or wallet tables. The applied 
 1. `v9_membership_subscriptions`
 2. `v9_membership_zarinpal_payments`
 3. `v9_wallet_card_transfer_billing_core`
+4. `v9_billing_foreign_key_indexes`
 
 The third script:
 - Creates dynamic plan-price and duration-discount tables, without seeding unapproved prices.
