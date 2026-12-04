@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>آزمون نشست امن دیجی‌یار</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#101522;color:#edf2f7}
+body{max-width:620px;margin:32px auto;padding:20px}
+main{background:#192235;border:1px solid #33415c;border-radius:16px;padding:22px}
+h1{font-size:21px;margin-top:0}p{line-height:1.9;color:#c5d0e0}
+label{display:block;margin:14px 0 6px}
+input{box-sizing:border-box;width:100%;padding:12px;border-radius:9px;border:1px solid #52617a;background:#0e1728;color:white;font-size:16px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button{border:0;border-radius:9px;padding:11px 15px;background:#4169a8;color:white;font-size:14px}
+button:disabled{opacity:.5}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1421;padding:14px;border-radius:9px;min-height:90px;direction:ltr;text-align:left}
+small{color:#aab8ca}
+</style>
+</head>
+<body><main>
+<h1>آزمون موقت نشست امن دیجی‌یار</h1>
+<p>این صفحه فقط برای آزمایش Preview است. رمز عبور فقط در همین فرم وارد و مستقیماً به API هم‌مبدأ ارسال می‌شود؛ در صفحه ذخیره یا نمایش داده نمی‌شود و هیچ توکنی به JavaScript برگردانده نمی‌شود.</p>
+<label for="email">ایمیل حساب آزمایشی</label><input id="email" type="email" autocomplete="username" inputmode="email">
+<label for="password">رمز عبور</label><input id="password" type="password" autocomplete="current-password">
+<div class="actions">
+<button id="login">ورود و ساخت کوکی</button>
+<button id="status">بررسی نشست</button>
+<button id="refresh">تمدید نشست</button>
+<button id="logout">خروج</button>
+</div>
+<p><small>پس از پایان آزمایش، این صفحه از مخزن حذف خواهد شد. از حساب اصلی دارای اطلاعات حساس استفاده نکن.</small></p>
+<pre id="result">آمادهٔ آزمایش.</pre>
+</main>
+<script>
+(function(){
+'use strict';
+const result=document.getElementById('result');
+const email=document.getElementById('email');
+const password=document.getElementById('password');
+const buttons=[...document.querySelectorAll('button')];
+function show(value){result.textContent=JSON.stringify(value,null,2)}
+async function call(action,body){
+ buttons.forEach(b=>b.disabled=true);
+ result.textContent='در حال ارسال درخواست امن...';
+ try{
+  const response=await fetch('/api/auth/session?action='+encodeURIComponent(action),{
+   method:action==='status'?'GET':'POST',
+   credentials:'same-origin',
+   headers:action==='status'?{}:{'Content-Type':'application/json'},
+   body:action==='status'?undefined:JSON.stringify(body||{})
+  });
+  const data=await response.json().catch(()=>({error:'invalid_json_response'}));
+  show({httpStatus:response.status,...data});
+  return {response,data};
+ }catch(error){show({error:'network_error',message:String(error&&error.message||error)})}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+document.getElementById('login').addEventListener('click',()=>{
+ const e=email.value.trim(),p=password.value;
+ if(!e||!p){show({error:'email_and_password_required'});return}
+ call('login',{email:e,password:p}).then(()=>{password.value='';password.autocomplete='off'});
+});
+document.getElementById('status').addEventListener('click',()=>call('status'));
+document.getElementById('refresh').addEventListener('click',()=>call('refresh'));
+document.getElementById('logout').addEventListener('click',()=>call('logout'));
+call('status');
+})();
+</script>
+</body></html>
