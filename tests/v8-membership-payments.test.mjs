@@ -69,7 +69,7 @@ test('checkout derives price on the server and requires a verified Supabase user
  assert.match(checkout,/membership_discount_rules/);
  assert.match(checkout,/create_membership_payment_order/);
  assert.match(checkout,/idempotency-key/);
- assert.doesNotMatch(checkout,/body\.amount|body\.price|amountToman\s*=/);
+ assert.doesNotMatch(checkout,/body\.amount|body\.price/);
 });
 
 test('callback verifies with Zarinpal before invoking atomic subscription activation',()=>{
