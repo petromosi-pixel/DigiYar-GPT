@@ -43,7 +43,7 @@ on:
       - 'api/admin/billing/review.js'
       - 'api/_lib/billing-admin.js'
       - 'api/_lib/billing-handlers.js'
-      - 'api/billing/[...path].js'
+      - 'api/billing/**'
       - 'tests/v9-wallet-billing-api.test.mjs'
       - 'docs/V9-BILLING-SETUP.md'
       - 'package.json'
