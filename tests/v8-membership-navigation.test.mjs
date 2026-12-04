@@ -36,6 +36,6 @@ test('live pricing is required and payment stays disabled until server configura
  assert.match(js,/paymentEnabled:false/);
  assert.match(js,/pricingStatus:'unconfigured'/);
  assert.match(js,/loadDynamicPricing/);
- assert.match(js,/api\\/billing\\/pricing/);
+ assert.ok(js.includes('/api/billing/pricing'));
  assert.doesNotMatch(js,/199000|499000/);
 });
