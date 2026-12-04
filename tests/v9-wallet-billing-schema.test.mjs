@@ -13,6 +13,7 @@ test('billing schema creates isolated wallet, immutable ledger and manual transf
   assert.match(sql, /unique\(source_type,source_id\)/);
   assert.match(sql, /unique\(user_id,idempotency_key\)/);
   assert.match(sql, /wallet_ledger_is_append_only/);
+  assert.doesNotMatch(sql, /balance_toman bigint not null default 0/);
   assert.match(sql, /before update or delete on public\.wallet_ledger_entries/i);
   assert.match(sql, /manual_payment_requests_tracking_code_active_uidx/);
 });
@@ -31,7 +32,8 @@ test('manual transfer submission snapshots server pricing and never auto-approve
 test('wallet subscription payment locks the order and wallet and debits atomically', () => {
   const fn = sql.slice(sql.indexOf('create or replace function public.billing_pay_wallet_subscription_order'), sql.indexOf('create or replace function public.billing_review_manual_transfer'));
   assert.match(fn, /for update/i);
-  assert.match(fn, /balance_toman-v_order.amount_toman/);
+  assert.match(fn, /v_balance:=v_balance-v_order.amount_toman/);
+  assert.doesNotMatch(fn, /update public\\.wallet_accounts/i);
   assert.match(fn, /insert into public.wallet_ledger_entries/i);
   assert.match(fn, /insert into public.user_subscriptions/i);
   assert.match(fn, /status='paid'/);
