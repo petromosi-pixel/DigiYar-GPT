@@ -96,3 +96,14 @@ body.v6-dark .v8-membership-payment-option[aria-pressed=true]{background:rgba(35
 @media(max-width:360px){.v8-membership-pay-trigger{padding:8px 14px;font-size:11px}.v8-membership-payment-grid{grid-template-columns:1fr}.v8-payment-logo{max-width:100px;height:32px}}
 
 .v8-membership-checkout{display:block;width:100%;margin:12px auto 0;padding:13px 16px;border:0;border-radius:12px;background:#1f8f5f;color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer}.v8-membership-checkout[hidden]{display:none!important}.v8-membership-checkout:disabled{opacity:.65;cursor:wait}
+
+
+.v8-billing-method-panel{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--dy-border,#d8dce3);border-radius:14px}
+.v8-billing-purpose{display:flex;flex-wrap:wrap;gap:8px}
+.v8-billing-purpose button{border:1px solid var(--dy-border,#d8dce3);border-radius:10px;padding:8px 12px;background:transparent;color:inherit}
+.v8-billing-purpose button[aria-pressed="true"]{border-color:var(--dy-accent,#39845c);background:rgba(57,132,92,.10)}
+.v8-billing-form{display:grid;gap:10px}
+.v8-billing-form label{display:grid;gap:5px;font-size:13px}
+.v8-billing-form input,.v8-billing-form textarea{width:100%;min-width:0;border:1px solid var(--dy-border,#d8dce3);border-radius:10px;padding:10px;background:var(--dy-surface,#fff);color:inherit;font:inherit}
+.v8-billing-form textarea{resize:vertical}
+.v8-billing-method-panel [hidden]{display:none!important}
