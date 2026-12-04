@@ -73,6 +73,9 @@ create index if not exists manual_payment_requests_user_created_idx
 create index if not exists manual_payment_requests_review_idx
   on public.manual_payment_requests(status,created_at)
   where status='pending_review';
+create unique index if not exists manual_payment_requests_tracking_code_active_uidx
+  on public.manual_payment_requests(lower(trim(bank_tracking_code)))
+  where status in ('pending_review','approved');
 
 create table if not exists public.wallet_subscription_orders (
   id uuid primary key default gen_random_uuid(),
@@ -423,6 +426,87 @@ begin
     'wallet_balance_toman',v_balance,'subscription_id',v_subscription_id);
 end;
 $$;
+
+
+-- Replace the legacy hard-coded Zarinpal price validator with live admin pricing.
+create or replace function public.create_membership_payment_order(
+  p_user_id uuid,p_plan_id text,p_months integer,p_discount_percent integer,
+  p_amount_toman bigint,p_amount_rial bigint,p_idempotency_key text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare
+  v_monthly bigint;
+  v_discount integer;
+  v_expected bigint;
+  v_order public.membership_payment_orders%rowtype;
+begin
+  perform public.billing_require_service_role();
+  select monthly_price_toman into v_monthly from public.membership_plan_pricing
+    where plan_id=p_plan_id and enabled=true;
+  select discount_percent into v_discount from public.membership_discount_rules where months=p_months;
+  if v_monthly is null or v_discount is null or p_months not in (1,3,6,9,12)
+     or p_discount_percent<>v_discount then
+    raise exception 'pricing_not_configured_or_invalid' using errcode='22023';
+  end if;
+  v_expected:=round((v_monthly*p_months)::numeric*(100-v_discount)/100)::bigint;
+  if p_amount_toman<>v_expected or p_amount_rial<>v_expected*10 then
+    raise exception 'amount_mismatch' using errcode='22023';
+  end if;
+  if p_idempotency_key !~ '^[A-Za-z0-9_-]{16,100}
+alter table public.membership_plan_pricing enable row level security;
+alter table public.membership_discount_rules enable row level security;
+alter table public.wallet_accounts enable row level security;
+alter table public.wallet_ledger_entries enable row level security;
+alter table public.manual_payment_requests enable row level security;
+alter table public.wallet_subscription_orders enable row level security;
+alter table public.billing_admin_events enable row level security;
+
+revoke all on public.membership_plan_pricing,public.membership_discount_rules,
+  public.wallet_accounts,public.wallet_ledger_entries,public.manual_payment_requests,
+  public.wallet_subscription_orders,public.billing_admin_events from public,anon,authenticated;
+grant usage on schema public to service_role;
+grant select,insert,update,delete on public.membership_plan_pricing,
+  public.membership_discount_rules,public.wallet_accounts,public.manual_payment_requests,
+  public.wallet_subscription_orders,public.billing_admin_events to service_role;
+grant select,insert on public.wallet_ledger_entries to service_role;
+
+revoke all on function public.create_membership_payment_order(uuid,text,integer,integer,bigint,bigint,text) from public,anon,authenticated;
+revoke all on function public.prevent_wallet_ledger_mutation() from public,anon,authenticated;
+revoke all on function public.billing_require_service_role() from public,anon,authenticated;
+revoke all on function public.billing_set_pricing(uuid,text,bigint,jsonb) from public,anon,authenticated;
+revoke all on function public.billing_wallet_summary(uuid) from public,anon,authenticated;
+revoke all on function public.billing_create_manual_transfer_request(uuid,text,bigint,text,integer,text,text,text,timestamptz,text) from public,anon,authenticated;
+revoke all on function public.billing_create_wallet_subscription_order(uuid,text,integer,text) from public,anon,authenticated;
+revoke all on function public.billing_pay_wallet_subscription_order(uuid,uuid) from public,anon,authenticated;
+revoke all on function public.billing_review_manual_transfer(uuid,uuid,boolean,text) from public,anon,authenticated;
+
+grant execute on function public.create_membership_payment_order(uuid,text,integer,integer,bigint,bigint,text) to service_role;
+grant execute on function public.billing_set_pricing(uuid,text,bigint,jsonb) to service_role;
+grant execute on function public.billing_wallet_summary(uuid) to service_role;
+grant execute on function public.billing_create_manual_transfer_request(uuid,text,bigint,text,integer,text,text,text,timestamptz,text) to service_role;
+grant execute on function public.billing_create_wallet_subscription_order(uuid,text,integer,text) to service_role;
+grant execute on function public.billing_pay_wallet_subscription_order(uuid,uuid) to service_role;
+grant execute on function public.billing_review_manual_transfer(uuid,uuid,boolean,text) to service_role;
+
+-- No seed prices are inserted: pricing must be explicitly configured by an authorized admin.
+ then
+    raise exception 'invalid_idempotency_key' using errcode='22023';
+  end if;
+  insert into public.membership_payment_orders(
+    user_id,plan_id,months,discount_percent,amount_toman,amount_rial,idempotency_key
+  ) values(p_user_id,p_plan_id,p_months,v_discount,v_expected,v_expected*10,p_idempotency_key)
+  on conflict(user_id,idempotency_key) do nothing;
+  select * into v_order from public.membership_payment_orders
+    where user_id=p_user_id and idempotency_key=p_idempotency_key;
+  if v_order.plan_id<>p_plan_id or v_order.months<>p_months or v_order.amount_toman<>v_expected then
+    raise exception 'idempotency_key_reused_with_different_order' using errcode='22023';
+  end if;
+  return to_jsonb(v_order);
+end;
+$;
 
 -- Private server-only surface: Data API grants are explicit and RLS is enabled.
 alter table public.membership_plan_pricing enable row level security;
