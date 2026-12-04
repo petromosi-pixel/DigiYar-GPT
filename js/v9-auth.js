@@ -83,12 +83,18 @@
           ? await locks.request('digiyar-auth-cookie-refresh', function () { return request('status', null, 'GET'); })
           : await request('status', null, 'GET');
         if (data.signedIn && data.user) return setState(data);
-        if (options && options.allowRefresh && root.navigator && root.navigator.locks) {
-          try {
-            await refreshSession();
-            data = await request('status', null, 'GET');
-            if (data.signedIn && data.user) return setState(data);
-          } catch (_) { /* Preserve a recoverable signed-out state on refresh failure. */ }
+        if (options && options.allowRefresh) {
+          if (root.navigator && root.navigator.locks && typeof root.navigator.locks.request === 'function') {
+            try {
+              await refreshSession();
+              data = await request('status', null, 'GET');
+              if (data.signedIn && data.user) return setState(data);
+            } catch (_) {
+              if (state.signedIn) throw _;
+            }
+          } else if (state.signedIn) {
+            throw Object.assign(new Error('refresh_coordination_unavailable'), { code: 'refresh_coordination_unavailable' });
+          }
         }
         return setState({ signedIn: false, user: null });
       } catch (_) {
