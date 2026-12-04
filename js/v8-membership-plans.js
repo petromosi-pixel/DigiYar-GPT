@@ -3,13 +3,18 @@
 'use strict';
 var CATALOG=window.DigiYarMembershipCatalog;
 if(!CATALOG)throw new Error('membership_catalog_not_loaded');
-var CONFIG={version:'2.2.0',pricingStatus:'illustrative_only',paymentEnabled:false,durations:Object.keys(CATALOG.discounts).map(function(months){return{months:Number(months),discount:CATALOG.discounts[months]}}),plans:CATALOG.plans};
+var API_BASE=/vercel\\.app$/i.test(window.location.hostname)?window.location.origin:'https://digi-yar-core.vercel.app';
+var CONFIG={version:'2.3.0',pricingStatus:'unconfigured',pricingReady:false,paymentEnabled:false,paymentMethods:{wallet:false,cardTransfer:false,zarinpal:false},discounts:Object.assign({},CATALOG.discounts),durations:Object.keys(CATALOG.discounts).map(function(months){return{months:Number(months),discount:CATALOG.discounts[months]}}),plans:JSON.parse(JSON.stringify(CATALOG.plans))};
 var root=document.getElementById('v8MembershipPlans'),page=document.getElementById('dyMembershipPage');if(!root||!page)return;
 var fmt=new Intl.NumberFormat('fa-IR'),selectedPlan=null,selectedMonths=null;
 var durationToggle=root.querySelector('#v8MembershipDurationToggle'),durationPanel=root.querySelector('#v8MembershipDurations'),durationWrap=root.querySelector('#v8MembershipDurationWrap');
 var costValue=root.querySelector('#v8MembershipCostValue'),costDetail=root.querySelector('#v8MembershipCostDetail'),durationHint=root.querySelector('#v8MembershipDurationHint');
 var paymentTrigger=root.querySelector('#v8MembershipPayTrigger'),paymentPanel=root.querySelector('#v8MembershipPaymentMethods'),paymentNote=root.querySelector('#v8MembershipPaymentNote'),checkoutButton=root.querySelector('#v8MembershipCheckoutButton');
 var featureRows=root.querySelector('#v8MembershipFeatureRows');
+var walletPanel=root.querySelector('#v8MembershipWalletPanel'),walletBalance=root.querySelector('#v8MembershipWalletBalance'),walletCheckoutButton=root.querySelector('#v8MembershipWalletCheckout');
+var cardTransferPanel=root.querySelector('#v8MembershipCardTransferPanel'),cardInstructions=root.querySelector('#v8MembershipCardInstructions'),cardTransferForm=root.querySelector('#v8MembershipCardTransferForm'),cardTransferSubmit=root.querySelector('#v8MembershipCardTransferSubmit');
+var transferReference=root.querySelector('#v8MembershipTransferReference'),transferPayer=root.querySelector('#v8MembershipTransferPayer'),transferDate=root.querySelector('#v8MembershipTransferDate'),transferNote=root.querySelector('#v8MembershipTransferNote'),topupAmountWrap=root.querySelector('#v8MembershipTopupAmountWrap'),topupAmount=root.querySelector('#v8MembershipTopupAmount');
+var cardTransferPurpose='subscription';
 function renderFeatureMatrix(){
  if(!featureRows)return;
  featureRows.innerHTML=Object.keys(CATALOG.features).map(function(id){
@@ -30,11 +35,12 @@ function setPaymentReady(ready,amount){if(!paymentTrigger)return;paymentTrigger.
 function setDurationOptions(){
  if(!durationPanel)return;
  if(selectedPlan==='base'){durationPanel.innerHTML='<button type="button" data-membership-duration="lifetime" aria-pressed="false">بدون محدودیت زمانی</button>';if(durationHint)durationHint.textContent='سطح پایه رایگان است و نیازی به تمدید دوره‌ای ندارد.'}
- else{durationPanel.innerHTML='<button type="button" data-membership-duration="1" aria-pressed="false">۱ ماه</button><button type="button" data-membership-duration="3" aria-pressed="false">۳ ماه</button><button type="button" data-membership-duration="6" aria-pressed="false">۶ ماه</button><button type="button" data-membership-duration="9" aria-pressed="false">۹ ماه</button><button type="button" data-membership-duration="12" aria-pressed="false">۱۲ ماه</button>';if(durationHint)durationHint.textContent='مدت موردنظر را انتخاب کنید تا هزینهٔ نهایی محاسبه شود.'}
+ else{durationPanel.innerHTML=CONFIG.durations.map(function(item){return '<button type="button" data-membership-duration="'+item.months+'" aria-pressed="false">'+fmt.format(item.months)+' ماه'+(item.discount?' · '+fmt.format(item.discount)+'٪ تخفیف':'')+'</button>'}).join('');if(durationHint)durationHint.textContent='مدت موردنظر را انتخاب کنید تا هزینهٔ نهایی بر اساس قیمت روز محاسبه شود.'}
 }
 function updateCost(){
  if(!selectedPlan){setPaymentReady(false);costValue.textContent='ابتدا سطح اشتراک را انتخاب کنید';costDetail.textContent='مبلغ نهایی پس از انتخاب سطح و مدت اشتراک نمایش داده می‌شود.';return}
  if(selectedPlan==='base'){setPaymentReady(false);costValue.textContent='رایگان';costDetail.textContent='سطح پایه بدون محدودیت زمانی است.';return}
+ if(!CONFIG.pricingReady){setPaymentReady(false);costValue.textContent='قیمت‌گذاری در حال تنظیم است';costDetail.textContent='قیمت نهایی پس از ثبت تنظیمات معتبر مدیر نمایش داده می‌شود؛ قیمت آزمایشی مبنای پرداخت نیست.';return}
  if(!selectedMonths){setPaymentReady(false);costValue.textContent='مدت اشتراک را انتخاب کنید';costDetail.textContent='پس از انتخاب مدت، مبلغ نهایی با تخفیف همان دوره محاسبه می‌شود.';return}
  var plan=CONFIG.plans[selectedPlan],duration=CONFIG.durations.find(function(x){return x.months===selectedMonths});if(!duration){setPaymentReady(false);return}var original=plan.monthlyPrice*duration.months,total=Math.round(original*(1-duration.discount/100));
  costValue.textContent=money(total);setPaymentReady(total>0,money(total));costDetail.textContent=fmt.format(duration.months)+' ماه · '+(duration.discount?fmt.format(duration.discount)+'٪ تخفیف · ':'بدون تخفیف · ')+'مبلغ پایه '+money(original);
@@ -57,12 +63,24 @@ if(durationPanel)durationPanel.addEventListener('click',function(event){
  durationWrap.classList.remove('is-attention');updateCost();
 });
 if(paymentTrigger&&paymentPanel)paymentTrigger.addEventListener('click',function(){var expanded=paymentTrigger.getAttribute('aria-expanded')==='true';paymentTrigger.setAttribute('aria-expanded',String(!expanded));paymentPanel.hidden=expanded});
+function hideBillingPanels(){if(walletPanel)walletPanel.hidden=true;if(cardTransferPanel)cardTransferPanel.hidden=true;if(checkoutButton)checkoutButton.hidden=true}
 if(paymentPanel)paymentPanel.addEventListener('click',function(event){
  var option=event.target.closest('[data-payment-method]');if(!option)return;
  paymentPanel.querySelectorAll('[data-payment-method]').forEach(function(item){item.setAttribute('aria-pressed',String(item===option))});
- var supported=option.getAttribute('data-payment-method')==='shaparak';
- if(checkoutButton)checkoutButton.hidden=!supported||!CONFIG.paymentEnabled;
- if(paymentNote)paymentNote.textContent=!CONFIG.paymentEnabled?'پرداخت و فعال‌سازی اشتراک تا تکمیل احراز هویت و اتصال امن سرور غیرفعال است.':(supported?'درگاه کارت‌های عضو شتاب از طریق زرین‌پال آمادهٔ اتصال است.':'این روش پرداخت هنوز به سرویس پذیرنده متصل نشده است.');
+ hideBillingPanels();
+ var method=option.getAttribute('data-payment-method');
+ if(method==='shaparak'){
+  if(checkoutButton)checkoutButton.hidden=!CONFIG.paymentMethods.zarinpal;
+  if(paymentNote)paymentNote.textContent=CONFIG.paymentMethods.zarinpal?'پرداخت از درگاه زرین‌پال انجام می‌شود. مبلغ از تنظیمات معتبر سرور محاسبه خواهد شد.':'درگاه زرین‌پال هنوز در محیط پرداخت پیکربندی نشده است.';
+ }else if(method==='wallet'){
+  if(walletPanel)walletPanel.hidden=false;
+  if(paymentNote)paymentNote.textContent=CONFIG.paymentMethods.wallet?'موجودی کیف پول اختصاصی حساب در حال بررسی است.':'بستر کیف پول هنوز آمادهٔ استفاده نیست.';
+  loadWalletBalance();
+ }else if(method==='card-transfer'){
+  if(cardTransferPanel)cardTransferPanel.hidden=false;
+  if(paymentNote)paymentNote.textContent=CONFIG.paymentMethods.cardTransfer?'پس از انتقال وجه، درخواست برای بررسی دستی ثبت می‌شود؛ اشتراک یا موجودی خودکار فعال نمی‌شود.':'اطلاعات کارت مقصد هنوز در تنظیمات سرور ثبت نشده است.';
+  loadCardTransferInstructions();
+ }else if(paymentNote){paymentNote.textContent='این روش پرداخت هنوز به سرویس پذیرنده متصل نشده است.';}
 });
 async function getMembershipAccessToken(){
  var direct=window.DigiYarAuth;
@@ -83,7 +101,7 @@ if(checkoutButton)checkoutButton.addEventListener('click',async function(){
   var token=await getMembershipAccessToken();
   if(!token){if(paymentNote)paymentNote.textContent='برای پرداخت باید ابتدا وارد حساب کاربری تأییدشده شوی. اتصال ورود و احراز هویت هنوز در این نسخه فعال نشده است.';return;}
   var key=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'dy-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-  var response=await fetch('/api/membership/checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
+  var response=await fetch(API_BASE+'/api/membership/checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
   var result=await response.json().catch(function(){return{}});
   if(!response.ok||!result.checkoutUrl)throw new Error(result.error||'checkout_failed');
   var url=new URL(result.checkoutUrl);
@@ -111,6 +129,7 @@ function handleHooshyarResults(event){if(!hasResultData(event&&event.detail))ret
 document.addEventListener('click',function(e){if(e.target.closest('[data-membership-popup-close]')){closePromo();return}if(e.target.closest('[data-open-membership]')){closePromo();open()}});
 ['digiyar:hooshyar-results-ready','digiyar:v9-assistant-results','digiyar:v7-product-results-ready','digiyar:v7-product-results','digiyar:product-results-ready'].forEach(function(name){window.addEventListener(name,handleHooshyarResults)});
 updateCost();
+loadDynamicPricing();
 var returnStatus=new URLSearchParams(window.location.search).get('membership_payment');
 if(returnStatus){
  open();
