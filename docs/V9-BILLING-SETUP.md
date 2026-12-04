@@ -1,6 +1,6 @@
 # V9 Wallet and Card-Transfer Billing Setup
 
-Status: schema and API design draft; **not applied to Supabase**.
+Status: **database schema applied successfully to Supabase on 2026-12-04**; API and UI code are in Vercel Preview. Real payment acceptance remains gated on server credentials, administrator identity, receiving-account details, and smoke tests.
 Target environment: Vercel Preview only. Production is out of scope until acceptance.
 
 ## Intended payment flows
@@ -23,11 +23,11 @@ Receipt-image upload is intentionally not part of this first pass. It requires a
 
 ## Database apply order
 
-The project currently has no membership, payment, or wallet tables. The proposed order is:
+The project currently has no membership, payment, or wallet tables. The applied migration order is:
 
-1. `supabase/sql/membership-subscriptions.sql`
-2. `supabase/sql/membership-payments-zarinpal.sql`
-3. `supabase/sql/membership-wallet-card-transfer.sql`
+1. `v9_membership_subscriptions`
+2. `v9_membership_zarinpal_payments`
+3. `v9_wallet_card_transfer_billing_core`
 
 The third script:
 - Creates dynamic plan-price and duration-discount tables, without seeding unapproved prices.
@@ -37,7 +37,7 @@ The third script:
 - Replaces the old hard-coded Zarinpal order-price validator with database-backed pricing.
 - Enables RLS and explicitly grants Data API access only to `service_role`.
 
-**Do not run the scripts until the complete SQL has been reviewed and the user explicitly approves applying it.** Supabase's 2026 Data API defaults make explicit grants important; RLS and grants are separate controls.
+These migrations are already recorded in Supabase. Do not rerun the scripts manually. Post-migration checks confirmed all new tables have RLS enabled, no anon/authenticated table grants, billing RPCs are invoker-secured and executable only by `service_role`, and the wallet ledger has an UPDATE/DELETE-blocking trigger. The Supabase security advisor reports only informational `RLS enabled, no policy` findings for these server-only tables. RLS and grants are separate controls.
 
 ## Required server configuration
 
@@ -68,10 +68,11 @@ Never store bank account credentials, PINs, CVV2, or card expiry details.
 
 ## Remaining activation gates
 
-- Review and approve the SQL before applying it to the live Supabase project.
+- The database schema is applied; do not apply duplicate DDL.
 - Set `SUPABASE_SERVICE_ROLE_KEY` in Vercel Preview only; it is currently absent and must never be exposed to browser code.
 - Set `DIGIYAR_BILLING_ADMIN_EMAILS` to the verified administrator email.
 - Configure the receiving card holder, bank name, and 16-digit card number in Preview environment variables.
 - Configure initial prices for both paid plans and all five duration discounts through the admin-only pricing API.
 - Run Preview smoke tests for wallet creation, top-up request, admin approval, wallet debit, and subscription activation.
-- Do not enable the user-facing payment UI or change Production until those tests pass.
+- The membership UI now reads live pricing and exposes wallet/card-transfer panels only when the server reports them configured. Production remains unchanged.
+- Do not accept real transfers or change Production until those tests pass.
