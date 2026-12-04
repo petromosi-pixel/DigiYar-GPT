@@ -36,6 +36,7 @@ function setPaymentReady(ready,amount){if(!paymentTrigger)return;paymentTrigger.
 function setDurationOptions(){
  if(!durationPanel)return;
  if(selectedPlan==='base'){durationPanel.innerHTML='<button type="button" data-membership-duration="lifetime" aria-pressed="false">بدون محدودیت زمانی</button>';if(durationHint)durationHint.textContent='سطح پایه رایگان است و نیازی به تمدید دوره‌ای ندارد.'}
+ else if(!CONFIG.pricingReady){durationPanel.innerHTML='<p>گزینه‌های مدت پس از دریافت قیمت معتبر نمایش داده می‌شوند.</p>';if(durationHint)durationHint.textContent='در انتظار تنظیم قیمت‌های رسمی.'}
  else{durationPanel.innerHTML=CONFIG.durations.map(function(item){return '<button type="button" data-membership-duration="'+item.months+'" aria-pressed="false">'+fmt.format(item.months)+' ماه'+(item.discount?' · '+fmt.format(item.discount)+'٪ تخفیف':'')+'</button>'}).join('');if(durationHint)durationHint.textContent='مدت موردنظر را انتخاب کنید تا هزینهٔ نهایی بر اساس قیمت روز محاسبه شود.'}
 }
 function updateCost(){
