@@ -279,7 +279,10 @@ begin
   select * into v_request from public.manual_payment_requests
     where user_id=p_user_id and idempotency_key=p_idempotency_key;
   if v_request.request_type<>p_request_type or v_request.amount_toman<>v_expected
-     or v_request.bank_tracking_code<>trim(p_bank_tracking_code) then
+     or v_request.bank_tracking_code<>trim(p_bank_tracking_code)
+     or v_request.payer_name<>trim(p_payer_name) or v_request.transferred_at<>p_transferred_at
+     or v_request.plan_id is distinct from case when p_request_type='subscription' then p_plan_id end
+     or v_request.months is distinct from case when p_request_type='subscription' then p_months::smallint end then
     raise exception 'idempotency_key_reused_with_different_request' using errcode='22023';
   end if;
   return jsonb_build_object('request_id',v_request.id,'status',v_request.status,
@@ -317,7 +320,8 @@ begin
   on conflict(user_id,idempotency_key) do nothing;
   select * into v_order from public.wallet_subscription_orders
     where user_id=p_user_id and idempotency_key=p_idempotency_key;
-  if v_order.plan_id<>p_plan_id or v_order.months<>p_months or v_order.amount_toman<>v_amount then
+  if v_order.plan_id<>p_plan_id or v_order.months<>p_months or v_order.amount_toman<>v_amount
+     or v_order.monthly_price_toman<>v_monthly or v_order.discount_percent<>v_discount then
     raise exception 'idempotency_key_reused_with_different_order' using errcode='22023';
   end if;
   insert into public.wallet_accounts(user_id) values(p_user_id) on conflict(user_id) do nothing;
@@ -471,7 +475,8 @@ begin
   on conflict(user_id,idempotency_key) do nothing;
   select * into v_order from public.membership_payment_orders
     where user_id=p_user_id and idempotency_key=p_idempotency_key;
-  if v_order.plan_id<>p_plan_id or v_order.months<>p_months or v_order.amount_toman<>v_expected then
+  if v_order.plan_id<>p_plan_id or v_order.months<>p_months or v_order.amount_toman<>v_expected
+     or v_order.discount_percent<>v_discount then
     raise exception 'idempotency_key_reused_with_different_order' using errcode='22023';
   end if;
   return to_jsonb(v_order);
