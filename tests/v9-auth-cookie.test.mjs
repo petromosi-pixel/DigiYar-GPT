@@ -199,3 +199,60 @@ test('session establish rotates and verifies that both supplied tokens belong to
   assert.equal(res.body.error, 'session_pair_mismatch');
   assert.equal(cookies(res).length, 0);
 });
+
+
+test('status rotates a refresh cookie when the access cookie has expired', async () => {
+  let refreshSubmitted = '';
+  const res = await invoke({
+    method: 'GET', action: 'status', cookie: '__Host-dy_refresh=refresh-only',
+    fetchImpl: async (url, options = {}) => {
+      if (String(url).endsWith('/auth/v1/token?grant_type=refresh_token')) {
+        refreshSubmitted = JSON.parse(options.body).refresh_token;
+        return { ok: true, status: 200, json: async () => ({ access_token: 'fresh-access', refresh_token: 'fresh-refresh', expires_in: 3600 }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ id: 'user-1', email: 'user@example.com' }) };
+    }
+  });
+  assert.equal(refreshSubmitted, 'refresh-only');
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.signedIn, true);
+  assert.match(cookies(res)[0], /fresh-access/);
+  assert.match(cookies(res)[1], /fresh-refresh/);
+  assert.equal(JSON.stringify(res.body).includes('fresh-access'), false);
+});
+
+test('password recovery sends a same-origin Supabase recovery request without exposing tokens', async () => {
+  let requestedUrl = '';
+  const res = await invoke({
+    action: 'recover', body: { email: 'user@example.com' },
+    fetchImpl: async (url) => {
+      requestedUrl = String(url);
+      return { ok: true, status: 200, json: async () => ({}) };
+    }
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+  assert.match(requestedUrl, /\/auth\/v1\/recover\?redirect_to=/);
+  assert.equal(cookies(res).length, 0);
+});
+
+test('password update requires a valid access cookie and clears the session only after success', async () => {
+  let passwordUpdateSeen = false;
+  const res = await invoke({
+    action: 'update-password',
+    cookie: '__Host-dy_access=valid-access',
+    body: { password: 'new-secure-password' },
+    fetchImpl: async (url, options = {}) => {
+      if (String(url).endsWith('/auth/v1/user') && options.method === 'PUT') {
+        passwordUpdateSeen = options.headers.Authorization === 'Bearer valid-access';
+        return { ok: true, status: 200, json: async () => ({ id: 'user-1' }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ id: 'user-1', email: 'user@example.com' }) };
+    }
+  });
+  assert.equal(passwordUpdateSeen, true);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+  assert.equal(cookies(res).length, 2);
+  assert.match(cookies(res)[0], /Max-Age=0/);
+});
