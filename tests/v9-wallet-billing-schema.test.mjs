@@ -67,7 +67,7 @@ test('all financial tables use RLS and explicit service-only grants; no seed pri
   ]) assert.match(sql, new RegExp('alter table public\\.' + table + ' enable row level security'));
   assert.match(sql, /revoke all on public\.membership_plan_pricing,[\s\S]*from public,anon,authenticated/);
   assert.match(sql, /grant select,insert on public\.billing_admin_events,public\.wallet_ledger_entries to service_role/);
-  assert.match(sql, /grant select,insert on public\.wallet_accounts to service_role/);
+  assert.match(sql, /grant select,insert,update on public\.wallet_accounts to service_role/);
   assert.match(sql, /security invoker/);
   assert.doesNotMatch(sql, /security definer/i);
   assert.match(sql, /grant execute on function public\.billing_require_service_role\(\) to service_role/);
