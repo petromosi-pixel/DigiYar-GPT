@@ -24,13 +24,18 @@
     };
   }
   function setState(data) {
-    state = {
+    var next = {
       signedIn: !!(data && data.signedIn && data.user && data.user.id),
       user: data && data.user && typeof data.user.id === 'string'
         ? { id: data.user.id, email: data.user.email || null, phone: data.user.phone || null }
         : null
     };
-    publish();
+    var changed = state.signedIn !== next.signedIn ||
+      (state.user && state.user.id || '') !== (next.user && next.user.id || '') ||
+      (state.user && state.user.email || '') !== (next.user && next.user.email || '') ||
+      (state.user && state.user.phone || '') !== (next.user && next.user.phone || '');
+    state = next;
+    if (changed) publish();
     return getState();
   }
   function apiUrl(action) { return SESSION_API + '?action=' + encodeURIComponent(action); }
