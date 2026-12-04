@@ -115,70 +115,91 @@ test('auth API maps upstream failures to stable error codes', async () => {
   assert.equal(res.body.error, 'invalid_credentials');
 });
 
-test('client reads an existing session without exposing its tokens in public state', () => {
-  const { api } = createClient({ storedSession: { access_token: 'secret-access', refresh_token: 'secret-refresh', expires_at: 4102444800, user: { id: 'u1', email: 'user@example.com' } } });
-  assert.deepEqual(JSON.parse(JSON.stringify(api.getState())), { signedIn: true, email: 'user@example.com', userId: 'u1', recovery: false });
-  assert.equal(Object.hasOwn(api.getState(), 'access_token'), false);
-  assert.equal(Object.hasOwn(api.getState(), 'refresh_token'), false);
-});
+function createCookieClient({ fetchImpl } = {}) {
+  const values = new Map();
+  const events = [];
+  const listeners = {};
+  class CustomEventMock {
+    constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
+  }
+  const root = {
+    localStorage: {
+      getItem(key) { return values.has(key) ? values.get(key) : null; },
+      setItem(key, value) { values.set(key, String(value)); },
+      removeItem(key) { values.delete(key); }
+    },
+    navigator: { locks: { request: async (_name, callback) => callback() } },
+    location: { hostname: 'digi-yar-core-preview123-digi-yar.vercel.app', hash: '', search: '', pathname: '/' },
+    fetch: fetchImpl || (async () => ({ ok: true, status: 200, json: async () => ({ signedIn: true, user: { id: 'u1', email: 'user@example.com' } }) })),
+    CustomEvent: CustomEventMock,
+    dispatchEvent(event) { events.push(event); },
+    addEventListener(type, handler) { (listeners[type] ||= []).push(handler); },
+    document: {
+      readyState: 'loading',
+      addEventListener() {},
+      getElementById() { return null; },
+      createElement() { return { setAttribute() {}, appendChild() {}, textContent: '' }; },
+      head: { appendChild() {} },
+      title: 'DigiYar'
+    },
+    history: { replaceState() {} }
+  };
+  vm.runInNewContext(clientSource, { window: root, URLSearchParams, WeakSet, Date, JSON, String, Number, Math, Error, Promise });
+  return { api: root.DigiYarAuth, values, events, root };
+}
 
-test('client shares one in-flight refresh between concurrent callers', async () => {
-  let calls = 0;
-  let release;
-  const pending = new Promise(resolve => { release = resolve; });
-  const { api, values } = createClient({
-    storedSession: { access_token: 'old-access', refresh_token: 'old-refresh', expires_at: 1, user: { id: 'u1', email: 'user@example.com' } },
-    fetchImpl: async () => { calls++; await pending; return { ok: true, json: async () => ({ access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 3600 }) }; }
+test('cookie auth status returns only sanitized user data and never stores tokens in browser storage', async () => {
+  let request;
+  const { api, values } = createCookieClient({
+    fetchImpl: async (url, options) => {
+      request = { url, options };
+      return { ok: true, status: 200, json: async () => ({ signedIn: true, user: { id: 'u1', email: 'user@example.com' } }) };
+    }
   });
-  const first = api.getAccessToken();
-  const second = api.getAccessToken();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(calls, 1);
-  release();
-  assert.deepEqual(await Promise.all([first, second]), ['new-access', 'new-access']);
-  const saved = JSON.parse(values.get('digiyar-auth-session-v1'));
-  assert.equal(saved.refresh_token, 'new-refresh');
-});
-
-test('client clears a session when Supabase explicitly rejects its refresh token', async () => {
-  const { api, values } = createClient({
-    storedSession: { access_token: 'old-access', refresh_token: 'bad-refresh', expires_at: 1, user: { id: 'u1' } },
-    fetchImpl: async () => ({ ok: false, status: 400, json: async () => ({ error: 'invalid_or_expired_token' }) })
-  });
-  assert.equal(await api.getAccessToken(), null);
+  const state = await api.refresh();
+  assert.equal(state.signedIn, true);
+  assert.equal(state.email, 'user@example.com');
+  assert.match(request.url, /\/api\/auth\/session\?action=status$/);
+  assert.equal(request.options.credentials, 'same-origin');
+  assert.equal(request.options.method, 'GET');
+  assert.equal(request.options.headers.Authorization, undefined);
   assert.equal(values.has('digiyar-auth-session-v1'), false);
+  assert.equal(api.getAccessToken, undefined);
 });
 
-
-test('client preserves the session when refresh fails because of a temporary server error', async () => {
-  const stored = { access_token: 'old-access', refresh_token: 'old-refresh', expires_at: 1, user: { id: 'u1' } };
-  const { api, values } = createClient({ storedSession: stored, fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({ error: 'auth_service_unavailable' }) }) });
-  await assert.rejects(api.getAccessToken(), /auth_service_unavailable/);
-  assert.equal(values.has('digiyar-auth-session-v1'), true);
+test('cookie auth logout calls the same-origin session endpoint and changes state only after success', async () => {
+  const calls = [];
+  const { api } = createCookieClient({
+    fetchImpl: async (url, options) => {
+      calls.push({ url, options });
+      if (options.method === 'GET') return { ok: true, status: 200, json: async () => ({ signedIn: true, user: { id: 'u1', email: 'user@example.com' } }) };
+      return { ok: true, status: 200, json: async () => ({ success: true, signedIn: false }) };
+    }
+  });
+  await api.refresh();
+  assert.equal(api.getState().signedIn, true);
+  assert.equal(await api.signOut(), true);
+  assert.equal(api.getState().signedIn, false);
+  assert.equal(calls.at(-1).url, '/api/auth/session?action=logout');
+  assert.equal(calls.at(-1).options.credentials, 'same-origin');
+  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
 });
 
-test('client clears the local session only after the logout endpoint succeeds', async () => {
-  const stored = { access_token: 'valid-access', refresh_token: 'valid-refresh', expires_at: 4102444800, user: { id: 'u1' } };
-  const { api, values } = createClient({ storedSession: stored, fetchImpl: async () => ({ ok: false, status: 502, json: async () => ({ error: 'auth_service_unavailable' }) }) });
-  await assert.rejects(api.signOut(), /auth_service_unavailable/);
-  assert.equal(values.has('digiyar-auth-session-v1'), true);
+test('cookie auth preserves the last in-memory session when status fails temporarily', async () => {
+  let fail = false;
+  const { api } = createCookieClient({
+    fetchImpl: async () => fail
+      ? ({ ok: false, status: 502, json: async () => ({ error: 'auth_service_unavailable' }) })
+      : ({ ok: true, status: 200, json: async () => ({ signedIn: true, user: { id: 'u1', email: 'user@example.com' } }) })
+  });
+  await api.refresh();
+  fail = true;
+  await assert.rejects(api.refresh(), /auth_service_unavailable/);
+  assert.equal(api.getState().signedIn, true);
 });
 
-test('two client instances share a refresh lock and rotate the token only once', async () => {
-  const values = new Map([['digiyar-auth-session-v1', JSON.stringify({ access_token: 'old-access', refresh_token: 'old-refresh', expires_at: 1, user: { id: 'u1' } })]]);
-  let calls = 0;
-  let release;
-  const gate = new Promise(resolve => { release = resolve; });
-  const fetchImpl = async () => { calls++; await gate; return { ok: true, status: 200, json: async () => ({ access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 3600 }) }; };
-  const first = createClient({ sharedValues: values, fetchImpl });
-  const second = createClient({ sharedValues: values, fetchImpl });
-  const a = first.api.getAccessToken();
-  await new Promise(resolve => setImmediate(resolve));
-  const b = second.api.getAccessToken();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(calls, 1);
-  release();
-  assert.deepEqual(await Promise.all([a, b]), ['new-access', 'new-access']);
-  assert.equal(calls, 1);
-  assert.equal(JSON.parse(values.get('digiyar-auth-session-v1')).refresh_token, 'new-refresh');
+test('cookie auth refuses to run on the cross-site GitHub Pages origin', async () => {
+  const { api, root } = createCookieClient();
+  root.location.hostname = 'petromosi-pixel.github.io';
+  await assert.rejects(api.refresh(), /cookie_auth_requires_vercel_origin/);
 });
