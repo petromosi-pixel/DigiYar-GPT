@@ -5,20 +5,23 @@ var state={status:'unknown',planId:'base',planLabel:'پایه',subscription:{act
 var pending=null;
 function publish(){try{root.dispatchEvent(new root.CustomEvent('digiyar:membership-access-updated',{detail:getState()}))}catch(_){}}
 function getState(){return{status:state.status,planId:state.planId,planLabel:state.planLabel,subscription:Object.assign({},state.subscription),features:state.features.slice(),paymentEnabled:state.paymentEnabled}}
-async function token(){
+async function isSignedIn(){
  var auth=root.DigiYarAuth;
- if(auth&&typeof auth.getAccessToken==='function'){try{var t=await auth.getAccessToken();if(t)return t}catch(_){}}
- var clients=[root.DigiYarSupabaseClient,root.supabaseClient,root.supabase];
- for(var i=0;i<clients.length;i++){var c=clients[i];if(!c||!c.auth||typeof c.auth.getSession!=='function')continue;try{var r=await c.auth.getSession(),s=r&&r.data&&r.data.session;if(s&&s.access_token)return s.access_token}catch(_){}}
- return null;
+ if(!auth||typeof auth.getState!=='function')return false;
+ try{
+  if(typeof auth.refresh==='function')await auth.refresh();
+  return auth.getState().signedIn===true;
+ }catch(_){return false}
 }
 async function refresh(){
  if(pending)return pending;
  pending=(async function(){
-  var accessToken=await token();
-  if(!accessToken){state={status:'unauthenticated',planId:'base',planLabel:'پایه',subscription:{active:false,startsAt:null,endsAt:null},features:[],paymentEnabled:false};publish();return getState()}
+  if(!await isSignedIn()){
+   state={status:'unauthenticated',planId:'base',planLabel:'پایه',subscription:{active:false,startsAt:null,endsAt:null},features:[],paymentEnabled:false};
+   publish();return getState();
+  }
   try{
-   var response=await root.fetch('/api/membership/access',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+accessToken,Accept:'application/json'}});
+   var response=await root.fetch('/api/membership/access',{method:'GET',cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
    if(!response.ok)throw new Error('membership_access_unavailable');
    var data=await response.json();
    if(!data||!['base','professional','commercial'].includes(data.planId)||!Array.isArray(data.features))throw new Error('invalid_membership_access_response');
@@ -35,7 +38,6 @@ function requireFeature(featureId){
  if(typeof root.DigiYarMembershipOpen==='function')root.DigiYarMembershipOpen();
  return false;
 }
-/* Delegated gate: attach data-membership-feature="<feature-id>" to a premium action. */
 function guardEvent(event){
  var target=event.target&&event.target.closest?event.target.closest('[data-membership-feature]'):null;
  if(!target)return;
@@ -52,5 +54,6 @@ if(root.document&&typeof root.document.addEventListener==='function'){
  root.document.addEventListener('click',guardEvent,true);
  root.document.addEventListener('submit',guardEvent,true);
 }
+root.addEventListener('digiyar:auth-state-changed',function(){refresh()});
 root.DigiYarMembershipAccess=Object.freeze({refresh:refresh,getState:getState,canAccess:canAccess,requireFeature:requireFeature});
 })(window);
