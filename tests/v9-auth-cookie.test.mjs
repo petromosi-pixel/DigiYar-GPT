@@ -160,13 +160,15 @@ test('status validates the cookie with Supabase and returns only a sanitized use
   assert.equal(JSON.stringify(res.body).includes('valid-access'), false);
 });
 
-test('status clears confirmed invalid access cookies but preserves them on transient failure', async () => {
+test('status clears only a confirmed invalid access cookie and preserves refresh credentials', async () => {
   const invalid = await invoke({
     method: 'GET', action: 'status', cookie: '__Host-dy_access=expired',
     fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) })
   });
   assert.equal(invalid.body.signedIn, false);
-  assert.equal(cookies(invalid).length, 2);
+  assert.equal(cookies(invalid).length, 1);
+  assert.match(cookies(invalid)[0], /^__Host-dy_access=/);
+  assert.match(cookies(invalid)[0], /Max-Age=0/);
   const temporary = await invoke({
     method: 'GET', action: 'status', cookie: '__Host-dy_access=maybe-valid',
     fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({}) })
