@@ -32,7 +32,10 @@ test('membership menu entry cycles through five colors and popup is centered',()
  assert.match(css,/\.dy-membership-popup-backdrop\{position:fixed[\s\S]*?place-items:center/);
  assert.match(css,/dyMembershipPopupIn/);
 });
-test('pricing remains illustrative and no payment is enabled',()=>{
+test('live pricing is required and payment stays disabled until server configuration',()=>{
  assert.match(js,/paymentEnabled:false/);
- assert.match(js,/pricingStatus:'illustrative_only'/);
+ assert.match(js,/pricingStatus:'unconfigured'/);
+ assert.match(js,/loadDynamicPricing/);
+ assert.match(js,/api\\/billing\\/pricing/);
+ assert.doesNotMatch(js,/199000|499000/);
 });
