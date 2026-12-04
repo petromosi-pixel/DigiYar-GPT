@@ -28,7 +28,7 @@ Supabase's built-in email sender is suitable only for limited development/testin
 
 - Sign up with email and a password of at least 8 characters.
 - If email confirmation is enabled, the user must confirm the email before signing in.
-- Sign in returns a session; refresh tokens are rotated and persisted in browser local storage.
+- The currently connected browser flow still receives a Supabase session and persists it in browser local storage. A parallel cookie-session API is now available at `/api/auth/session`, but the UI has not been switched to it yet.
 - Password recovery sends a link back to the app. The recovery session is used to set a new password.
 - Sign-out revokes the active session through Supabase Auth.
 
@@ -38,3 +38,13 @@ Supabase's built-in email sender is suitable only for limited development/testin
 - Auth requests are proxied through \`/api/auth/[action]\` and use the public anon/publishable key server-side.
 - API responses are non-cacheable. Passwords are never stored by DigiYar.
 - Use only HTTPS origins. The API allowlist currently covers the production domain, the GitHub Pages origin, and project Preview domains matching \`digi-yar-core-*-digi-yar.vercel.app\`.
+
+## Parallel HttpOnly cookie session API (V9 Phase 1)
+
+A separate same-origin API has been added at `/api/auth/session`. It supports login, signup, status, refresh, session establishment, and logout using host-only `Secure; HttpOnly; SameSite=Lax` cookies. It returns sanitized user data and never returns raw access or refresh tokens.
+
+This API is currently a parallel implementation for contract testing only. The existing `js/v9-auth.js` UI continues to use the original bearer/localStorage flow, and membership endpoints have not yet been adapted to cookies. Do not remove the existing auth environment variables or change the current UI until the next migration phases pass Preview acceptance tests.
+
+The cookie API accepts the Vercel production origin and the project's Vercel Preview hostname pattern. GitHub Pages is excluded from cookie-based authentication because its origin cannot use the Vercel host-only session cookies.
+
+See [V9 Cookie Session API](./V9-COOKIE-SESSION-API.md) for the endpoint contract and test coverage.
