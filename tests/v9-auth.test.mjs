@@ -40,10 +40,11 @@ async function invokeApi({ action, method = 'POST', origin = 'https://digi-yar-c
   }
 }
 
-function createClient({ storedSession = null, fetchImpl = async () => ({ ok: true, json: async () => ({}) }) } = {}) {
-  const values = new Map();
+function createClient({ storedSession = null, fetchImpl = async () => ({ ok: true, json: async () => ({}) }), sharedValues = null } = {}) {
+  const values = sharedValues || new Map();
   if (storedSession) values.set('digiyar-auth-session-v1', JSON.stringify(storedSession));
   const events = [];
+  const listeners = {};
   class CustomEventMock {
     constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
   }
@@ -56,7 +57,8 @@ function createClient({ storedSession = null, fetchImpl = async () => ({ ok: tru
     fetch: fetchImpl,
     CustomEvent: CustomEventMock,
     dispatchEvent(event) { events.push(event); },
-    addEventListener() {},
+    addEventListener(type, handler) { (listeners[type] ||= []).push(handler); },
+    setTimeout,
     location: { hash: '', search: '', pathname: '/' },
     history: { replaceState() {} },
     document: {
@@ -69,7 +71,7 @@ function createClient({ storedSession = null, fetchImpl = async () => ({ ok: tru
     }
   };
   vm.runInNewContext(clientSource, { window: root, URLSearchParams, WeakSet, Date, JSON, String, Number, Math, Error, Promise });
-  return { api: root.DigiYarAuth, values, events };
+  return { api: root.DigiYarAuth, values, events, dispatch(type, event) { (listeners[type] || []).forEach(fn => fn(event)); } };
 }
 
 test('auth API rejects origins outside the explicit allowlist', async () => {
@@ -145,4 +147,38 @@ test('client clears a session when Supabase explicitly rejects its refresh token
   });
   assert.equal(await api.getAccessToken(), null);
   assert.equal(values.has('digiyar-auth-session-v1'), false);
+});
+
+
+test('client preserves the session when refresh fails because of a temporary server error', async () => {
+  const stored = { access_token: 'old-access', refresh_token: 'old-refresh', expires_at: 1, user: { id: 'u1' } };
+  const { api, values } = createClient({ storedSession: stored, fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({ error: 'auth_service_unavailable' }) }) });
+  await assert.rejects(api.getAccessToken(), /auth_service_unavailable/);
+  assert.equal(values.has('digiyar-auth-session-v1'), true);
+});
+
+test('client clears the local session only after the logout endpoint succeeds', async () => {
+  const stored = { access_token: 'valid-access', refresh_token: 'valid-refresh', expires_at: 4102444800, user: { id: 'u1' } };
+  const { api, values } = createClient({ storedSession: stored, fetchImpl: async () => ({ ok: false, status: 502, json: async () => ({ error: 'auth_service_unavailable' }) }) });
+  await assert.rejects(api.signOut(), /auth_service_unavailable/);
+  assert.equal(values.has('digiyar-auth-session-v1'), true);
+});
+
+test('two client instances share a refresh lock and rotate the token only once', async () => {
+  const values = new Map([['digiyar-auth-session-v1', JSON.stringify({ access_token: 'old-access', refresh_token: 'old-refresh', expires_at: 1, user: { id: 'u1' } })]]);
+  let calls = 0;
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const fetchImpl = async () => { calls++; await gate; return { ok: true, status: 200, json: async () => ({ access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 3600 }) }; };
+  const first = createClient({ sharedValues: values, fetchImpl });
+  const second = createClient({ sharedValues: values, fetchImpl });
+  const a = first.api.getAccessToken();
+  await new Promise(resolve => setImmediate(resolve));
+  const b = second.api.getAccessToken();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 1);
+  release();
+  assert.deepEqual(await Promise.all([a, b]), ['new-access', 'new-access']);
+  assert.equal(calls, 1);
+  assert.equal(JSON.parse(values.get('digiyar-auth-session-v1')).refresh_token, 'new-refresh');
 });
