@@ -85,15 +85,9 @@ if(paymentPanel)paymentPanel.addEventListener('click',function(event){
  }else if(paymentNote){paymentNote.textContent='این روش پرداخت هنوز به سرویس پذیرنده متصل نشده است.';}
 });
 async function getMembershipAccessToken(){
- var direct=window.DigiYarAuth;
- if(direct&&typeof direct.getAccessToken==='function'){var token=await direct.getAccessToken();if(token)return token;}
- var clients=[window.DigiYarSupabaseClient,window.supabaseClient,window.supabase];
- for(var i=0;i<clients.length;i++){
-  var client=clients[i];if(!client||!client.auth||typeof client.auth.getSession!=='function')continue;
-  var result=await client.auth.getSession(),session=result&&result.data&&result.data.session;
-  if(session&&session.access_token)return session.access_token;
- }
- return null;
+ var auth=window.DigiYarAuth;
+ if(!auth||typeof auth.getState!=='function')return false;
+ try{if(typeof auth.refresh==='function')await auth.refresh();return auth.getState().signedIn===true}catch(_){return false}
 }
 async function loadDynamicPricing(){
  try{
@@ -122,7 +116,7 @@ async function loadWalletBalance(){
  try{
   var token=await getMembershipAccessToken();
   if(!token){walletBalance.textContent='برای مشاهده و استفاده از کیف پول ابتدا وارد حساب کاربری شوید.';if(walletCheckoutButton)walletCheckoutButton.hidden=true;return}
-  var response=await fetch(API_BASE+'/api/billing/wallet',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+  var response=await fetch(API_BASE+'/api/billing/wallet',{method:'GET',cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
   var data=await response.json().catch(function(){return{}});
   if(!response.ok)throw new Error(data.error||'wallet_unavailable');
   walletBalance.textContent='موجودی کیف پول: '+money(Number(data.balanceToman||0));
@@ -148,7 +142,7 @@ if(walletCheckoutButton)walletCheckoutButton.addEventListener('click',async func
  try{
   var token=await getMembershipAccessToken();if(!token)throw new Error('authentication_required');
   var key=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'dy-wallet-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-  var response=await fetch(API_BASE+'/api/billing/wallet/checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
+  var response=await fetch(API_BASE+'/api/billing/wallet/checkout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
   var result=await response.json().catch(function(){return{}});
   if(response.status===402&&result.insufficientFunds){if(paymentNote)paymentNote.textContent='موجودی کافی نیست. هزینه: '+money(result.amountToman)+' · موجودی: '+money(result.balanceToman)+'. کیف پول را شارژ کنید.';return}
   if(!response.ok||!result.success)throw new Error(result.error||'wallet_checkout_failed');
