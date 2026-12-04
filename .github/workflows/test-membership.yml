@@ -32,6 +32,9 @@ on:
       - 'api/_lib/membership-entitlements.js'
       - 'tests/v8-membership-access.test.mjs'
       - 'supabase/sql/membership-subscriptions.sql'
+      - 'supabase/sql/membership-wallet-card-transfer.sql'
+      - 'tests/v9-wallet-billing-schema.test.mjs'
+      - 'docs/V9-BILLING-SETUP.md'
       - 'package.json'
       - '.github/workflows/test-membership.yml'
   workflow_dispatch:
