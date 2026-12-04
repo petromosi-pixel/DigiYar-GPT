@@ -441,7 +441,7 @@ create or replace function public.create_membership_payment_order(
 language plpgsql
 security invoker
 set search_path = pg_catalog, public
-as $
+as $billing$
 declare
   v_monthly bigint;
   v_discount integer;
@@ -449,6 +449,11 @@ declare
   v_order public.membership_payment_orders%rowtype;
 begin
   perform public.billing_require_service_role();
+  if p_user_id is null or p_idempotency_key is null
+     or char_length(p_idempotency_key) not between 16 and 100
+     or p_idempotency_key ~ '[^A-Za-z0-9_-]' then
+    raise exception 'invalid_payment_order' using errcode='22023';
+  end if;
   select monthly_price_toman into v_monthly from public.membership_plan_pricing
     where plan_id=p_plan_id and enabled=true;
   select discount_percent into v_discount from public.membership_discount_rules where months=p_months;
@@ -459,54 +464,6 @@ begin
   v_expected:=round((v_monthly*p_months)::numeric*(100-v_discount)/100)::bigint;
   if p_amount_toman<>v_expected or p_amount_rial<>v_expected*10 then
     raise exception 'amount_mismatch' using errcode='22023';
-  end if;
-  if p_idempotency_key !~ '^[A-Za-z0-9_-]{16,100}
-alter table public.membership_plan_pricing enable row level security;
-alter table public.membership_discount_rules enable row level security;
-alter table public.wallet_accounts enable row level security;
-alter table public.wallet_ledger_entries enable row level security;
-alter table public.manual_payment_requests enable row level security;
-alter table public.wallet_subscription_orders enable row level security;
-alter table public.billing_admin_events enable row level security;
-
-revoke all on public.membership_plan_pricing,public.membership_discount_rules,
-  public.wallet_accounts,public.wallet_ledger_entries,public.manual_payment_requests,
-  public.wallet_subscription_orders,public.billing_admin_events from public,anon,authenticated,service_role;
-revoke all on public.user_subscriptions from anon,authenticated,service_role;
-revoke all on public.membership_payment_orders,public.membership_payment_events from anon,authenticated,service_role;
-grant usage on schema public to service_role;
--- Direct REST reads only where the server needs them. Mutations go through audited RPCs.
-grant select,insert,update on public.membership_plan_pricing,
-  public.membership_discount_rules,public.wallet_accounts,public.manual_payment_requests,
-  public.wallet_subscription_orders to service_role;
-grant select,insert on public.billing_admin_events,public.wallet_ledger_entries to service_role;
-grant select,insert on public.user_subscriptions to service_role;
-grant select,insert,update on public.membership_payment_orders to service_role;
-grant select,insert on public.membership_payment_events to service_role;
-
-revoke all on function public.create_membership_payment_order(uuid,text,integer,integer,bigint,bigint,text) from public,anon,authenticated;
-revoke all on function public.prevent_wallet_ledger_mutation() from public,anon,authenticated;
-revoke all on function public.billing_require_service_role() from public,anon,authenticated;
-revoke all on function public.billing_set_pricing(uuid,text,bigint,jsonb) from public,anon,authenticated;
-revoke all on function public.billing_wallet_summary(uuid) from public,anon,authenticated;
-revoke all on function public.billing_create_manual_transfer_request(uuid,text,bigint,text,integer,text,text,text,timestamptz,text) from public,anon,authenticated;
-revoke all on function public.billing_create_wallet_subscription_order(uuid,text,integer,text) from public,anon,authenticated;
-revoke all on function public.billing_pay_wallet_subscription_order(uuid,uuid) from public,anon,authenticated;
-revoke all on function public.billing_review_manual_transfer(uuid,uuid,boolean,text) from public,anon,authenticated;
-
-grant execute on function public.billing_require_service_role() to service_role;
-grant execute on function public.prevent_wallet_ledger_mutation() to service_role;
-grant execute on function public.create_membership_payment_order(uuid,text,integer,integer,bigint,bigint,text) to service_role;
-grant execute on function public.billing_set_pricing(uuid,text,bigint,jsonb) to service_role;
-grant execute on function public.billing_wallet_summary(uuid) to service_role;
-grant execute on function public.billing_create_manual_transfer_request(uuid,text,bigint,text,integer,text,text,text,timestamptz,text) to service_role;
-grant execute on function public.billing_create_wallet_subscription_order(uuid,text,integer,text) to service_role;
-grant execute on function public.billing_pay_wallet_subscription_order(uuid,uuid) to service_role;
-grant execute on function public.billing_review_manual_transfer(uuid,uuid,boolean,text) to service_role;
-
--- No seed prices are inserted: pricing must be explicitly configured by an authorized admin.
- then
-    raise exception 'invalid_idempotency_key' using errcode='22023';
   end if;
   insert into public.membership_payment_orders(
     user_id,plan_id,months,discount_percent,amount_toman,amount_rial,idempotency_key
@@ -519,7 +476,7 @@ grant execute on function public.billing_review_manual_transfer(uuid,uuid,boolea
   end if;
   return to_jsonb(v_order);
 end;
-$;
+$billing$;
 
 -- Private server-only surface: Data API grants are explicit and RLS is enabled.
 alter table public.membership_plan_pricing enable row level security;
@@ -546,6 +503,7 @@ grant select,insert on public.user_subscriptions to service_role;
 grant select,insert,update on public.membership_payment_orders to service_role;
 grant select,insert on public.membership_payment_events to service_role;
 
+revoke all on function public.create_membership_payment_order(uuid,text,integer,integer,bigint,bigint,text) from public,anon,authenticated;
 revoke all on function public.prevent_wallet_ledger_mutation() from public,anon,authenticated;
 revoke all on function public.billing_require_service_role() from public,anon,authenticated;
 revoke all on function public.billing_set_pricing(uuid,text,bigint,jsonb) from public,anon,authenticated;
@@ -555,6 +513,9 @@ revoke all on function public.billing_create_wallet_subscription_order(uuid,text
 revoke all on function public.billing_pay_wallet_subscription_order(uuid,uuid) from public,anon,authenticated;
 revoke all on function public.billing_review_manual_transfer(uuid,uuid,boolean,text) from public,anon,authenticated;
 
+grant execute on function public.billing_require_service_role() to service_role;
+grant execute on function public.prevent_wallet_ledger_mutation() to service_role;
+grant execute on function public.create_membership_payment_order(uuid,text,integer,integer,bigint,bigint,text) to service_role;
 grant execute on function public.billing_set_pricing(uuid,text,bigint,jsonb) to service_role;
 grant execute on function public.billing_wallet_summary(uuid) to service_role;
 grant execute on function public.billing_create_manual_transfer_request(uuid,text,bigint,text,integer,text,text,text,timestamptz,text) to service_role;
