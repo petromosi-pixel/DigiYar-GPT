@@ -54,11 +54,24 @@ Public transfer instructions are not configured yet. Once the receiving account 
 
 Never store bank account credentials, PINs, CVV2, or card expiry details.
 
-## Remaining implementation gates
+## Implemented in the repository
 
-- Implement authenticated wallet summary and manual-transfer submission APIs.
-- Implement administrator pricing and transfer-review APIs with verified-user email allowlist.
-- Update the Zarinpal checkout route to read the same dynamic pricing tables.
-- Add Preview tests for cookie-authenticated user flows and admin authorization.
-- Apply the SQL only after approval, then set the server-only Preview key and configure initial prices.
-- Do not enable the user-facing payment UI until the real database and Preview smoke tests pass.
+- Authenticated wallet summary API: `/api/billing/wallet`.
+- Manual transfer submission API: `/api/billing/card-transfer`.
+- Wallet subscription checkout API: `/api/billing/wallet/checkout`.
+- Read-only public pricing API: `/api/billing/pricing`.
+- Admin pricing and transfer review APIs: `/api/billing/admin/pricing` and `/api/billing/admin/review`.
+- Receiving-account instructions API: `/api/billing/payment-instructions`.
+- Zarinpal checkout now reads the same database-backed price and discount settings.
+- API routes are consolidated into one Vercel catch-all function under `api/billing/[...path].js` to stay within the Hobby plan's 12-function deployment limit.
+- Contract tests cover authenticated user identity, admin allowlisting, manual-review gating, idempotency, dynamic prices, and insufficient wallet balance.
+
+## Remaining activation gates
+
+- Review and approve the SQL before applying it to the live Supabase project.
+- Set `SUPABASE_SERVICE_ROLE_KEY` in Vercel Preview only; it is currently absent and must never be exposed to browser code.
+- Set `DIGIYAR_BILLING_ADMIN_EMAILS` to the verified administrator email.
+- Configure the receiving card holder, bank name, and 16-digit card number in Preview environment variables.
+- Configure initial prices for both paid plans and all five duration discounts through the admin-only pricing API.
+- Run Preview smoke tests for wallet creation, top-up request, admin approval, wallet debit, and subscription activation.
+- Do not enable the user-facing payment UI or change Production until those tests pass.
