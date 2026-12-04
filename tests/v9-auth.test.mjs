@@ -203,3 +203,12 @@ test('cookie auth refuses to run on the cross-site GitHub Pages origin', async (
   root.location.hostname = 'petromosi-pixel.github.io';
   await assert.rejects(api.refresh(), /cookie_auth_requires_vercel_origin/);
 });
+
+test('cookie auth broadcasts only actual state changes and does not create cross-tab event loops', async () => {
+  const { api, events } = createCookieClient();
+  await api.refresh();
+  const afterLogin = events.length;
+  await api.refresh();
+  assert.equal(events.length, afterLogin);
+  assert.equal(api.getState().signedIn, true);
+});
