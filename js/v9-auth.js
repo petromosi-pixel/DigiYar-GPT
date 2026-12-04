@@ -5,6 +5,8 @@
   var session = null;
   var recoveryMode = false;
   var refreshPending = null;
+  var REFRESH_LOCK_KEY = STORAGE_KEY + ':refresh-lock';
+  var tabId = String(Date.now()) + '-' + Math.random().toString(36).slice(2);
   var rendered = typeof WeakSet === 'function' ? new WeakSet() : null;
 
   function readSession() {
@@ -51,9 +53,55 @@
     if (!response.ok) {
       var error = new Error(String(data.error || 'auth_request_failed'));
       error.code = String(data.error || 'auth_request_failed');
+      error.status = response.status;
       throw error;
     }
     return data;
+  }
+  function sleep(ms) { return new Promise(function (resolve) { root.setTimeout(resolve, ms); }); }
+  async function acquireRefreshLock() {
+    var started = Date.now();
+    while (Date.now() - started < 20000) {
+      var now = Date.now();
+      var current = null;
+      try { current = JSON.parse(root.localStorage.getItem(REFRESH_LOCK_KEY) || 'null'); } catch (_) {}
+      if (!current || Number(current.expiresAt) < now || current.owner === tabId) {
+        var lease = { owner: tabId, expiresAt: now + 18000 };
+        try {
+          root.localStorage.setItem(REFRESH_LOCK_KEY, JSON.stringify(lease));
+          var check = JSON.parse(root.localStorage.getItem(REFRESH_LOCK_KEY) || 'null');
+          if (check && check.owner === tabId) return function () {
+            try {
+              var held = JSON.parse(root.localStorage.getItem(REFRESH_LOCK_KEY) || 'null');
+              if (held && held.owner === tabId) root.localStorage.removeItem(REFRESH_LOCK_KEY);
+            } catch (_) {}
+          };
+        } catch (_) { return function () {}; }
+      }
+      await sleep(60 + Math.floor(Math.random() * 60));
+    }
+    throw new Error('refresh_lock_timeout');
+  }
+  async function refreshSession() {
+    var release = await acquireRefreshLock();
+    try {
+      var latest = readSession();
+      if (latest) session = latest;
+      if (!session) return null;
+      if (Number(session.expires_at) > Math.floor(Date.now() / 1000) + 90) return session.access_token;
+      try {
+        var data = await request('refresh', { refreshToken: session.refresh_token });
+        if (!data.access_token || !data.refresh_token) throw new Error('invalid_refresh_response');
+        saveSession(data);
+        return session.access_token;
+      } catch (error) {
+        if (error.code === 'invalid_or_expired_token' || error.status === 401 || error.status === 400) {
+          clearSession();
+          return null;
+        }
+        throw error;
+      }
+    } finally { release(); }
   }
   async function getAccessToken() {
     if (!session) session = readSession();
@@ -61,17 +109,7 @@
     var now = Math.floor(Date.now() / 1000);
     if (Number(session.expires_at) > now + 90) return session.access_token;
     if (refreshPending) return refreshPending;
-    refreshPending = (async function () {
-      try {
-        var data = await request('refresh', { refreshToken: session.refresh_token });
-        if (!data.access_token || !data.refresh_token) throw new Error('invalid_refresh_response');
-        saveSession(data);
-        return session.access_token;
-      } catch (_) {
-        clearSession();
-        return null;
-      }
-    })();
+    refreshPending = refreshSession();
     try { return await refreshPending; } finally { refreshPending = null; }
   }
   function consumeAuthHash() {
@@ -206,10 +244,16 @@
       if (!mode) return;
       var next = mode.getAttribute('data-auth-mode');
       if (next === 'logout') {
-        var token = await getAccessToken();
-        try { if (token) await request('logout', {}, token); } catch (_) {}
-        clearSession();
-        recoveryMode = false;
+        try {
+          var token = await getAccessToken();
+          if (token) await request('logout', {}, token);
+          clearSession();
+          recoveryMode = false;
+        } catch (error) {
+          paint(container);
+          setStatus(container, 'خروج از حساب در سرور انجام نشد؛ نشست محلی حفظ شد. ' + messageFor(error.code || error.message), true);
+          return;
+        }
       } else if (next === 'recovery') {
         recoveryMode = true;
       } else {
@@ -222,6 +266,12 @@
     paint(container);
   }
 
+  if (root.addEventListener) root.addEventListener('storage', function (event) {
+    if (event && event.key === STORAGE_KEY) {
+      try { session = event.newValue ? JSON.parse(event.newValue) : null; } catch (_) { session = null; }
+      publish();
+    }
+  });
   session = readSession();
   consumeAuthHash();
   root.DigiYarAuth = Object.freeze({
@@ -231,8 +281,9 @@
     getAccessToken: getAccessToken,
     signOut: async function () {
       var token = await getAccessToken();
-      try { if (token) await request('logout', {}, token); } catch (_) {}
+      if (token) await request('logout', {}, token);
       clearSession();
+      return true;
     }
   });
   if (root.document && root.document.readyState === 'loading') {
