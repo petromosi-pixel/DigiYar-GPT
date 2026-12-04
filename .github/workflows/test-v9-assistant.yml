@@ -23,7 +23,7 @@ on:
       - 'api/admin/billing/review.js'
       - 'api/_lib/billing-admin.js'
       - 'api/_lib/billing-handlers.js'
-      - 'api/billing/[...path].js'
+      - 'api/billing/**'
       - 'tests/v9-wallet-billing-api.test.mjs'
       - 'supabase/sql/membership-wallet-card-transfer.sql'
       - 'supabase/sql/membership-subscriptions.sql'
