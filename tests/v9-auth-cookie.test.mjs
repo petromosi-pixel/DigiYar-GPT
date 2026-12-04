@@ -181,3 +181,21 @@ test('cookie helper rejects malformed session payloads and bounds access-cookie 
   handler._test.writeSessionCookies(res, { access_token: 'a', refresh_token: 'r', expires_in: 999999 });
   assert.match(cookies(res)[0], /Max-Age=86400/);
 });
+
+test('session establish rotates and verifies that both supplied tokens belong to the same user', async () => {
+  let userLookups = 0;
+  const res = await invoke({
+    action: 'establish',
+    body: { accessToken: 'access-user-a', refreshToken: 'refresh-user-a', expiresIn: 3600 },
+    fetchImpl: async (url, options = {}) => {
+      if (String(url).endsWith('/auth/v1/user')) {
+        userLookups++;
+        return { ok: true, status: 200, json: async () => ({ id: userLookups === 1 ? 'user-a' : 'user-b', email: 'person@example.com' }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ access_token: 'rotated-user-b', refresh_token: 'rotated-refresh-b', expires_in: 3600 }) };
+    }
+  });
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body.error, 'session_pair_mismatch');
+  assert.equal(cookies(res).length, 0);
+});
