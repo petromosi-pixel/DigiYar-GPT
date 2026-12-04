@@ -7,7 +7,7 @@ create table if not exists public.membership_payment_orders (
   user_id uuid not null references auth.users(id) on delete cascade,
   plan_id text not null check (plan_id in ('professional','commercial')),
   months smallint not null check (months in (1,3,6,9,12)),
-  discount_percent smallint not null check (discount_percent in (0,8,15,21,28)),
+  discount_percent smallint not null check (discount_percent between 0 and 90),
   amount_toman bigint not null check (amount_toman > 0),
   amount_rial bigint not null check (amount_rial = amount_toman * 10),
   provider text not null default 'zarinpal' check (provider = 'zarinpal'),
@@ -58,7 +58,7 @@ create or replace function public.create_membership_payment_order(
   p_amount_toman bigint,p_amount_rial bigint,p_idempotency_key text
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $$
 declare
@@ -99,7 +99,7 @@ $$;
 create or replace function public.claim_membership_payment_request(p_order_id uuid)
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $$
 begin
@@ -119,7 +119,7 @@ create or replace function public.finalize_membership_payment(
   p_order_id uuid,p_provider_reference text,p_verified_amount_rial bigint
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $$
 declare
