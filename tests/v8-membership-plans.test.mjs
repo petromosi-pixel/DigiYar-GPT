@@ -99,3 +99,10 @@ test('membership UI exposes wallet checkout and manual card-transfer submission 
  assert.ok(js.includes('/api/billing/card-transfer'));
  assert.match(js,/در انتظار بررسی دستی/);
 });
+
+test('membership and billing browser requests use same-origin HttpOnly cookies, not bearer tokens',()=>{
+ assert.match(js,/getState\(\)\.signedIn===true/);
+ assert.match(js,/credentials:'same-origin'/);
+ assert.doesNotMatch(js,/Authorization:\s*['"]Bearer/);
+ assert.doesNotMatch(js,/getAccessToken\(\)/);
+});
