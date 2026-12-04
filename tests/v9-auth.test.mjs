@@ -212,3 +212,17 @@ test('cookie auth broadcasts only actual state changes and does not create cross
   assert.equal(events.length, afterLogin);
   assert.equal(api.getState().signedIn, true);
 });
+
+test('cookie auth preserves a signed-in state when Web Locks are unavailable at refresh time', async () => {
+  let expired = false;
+  const { api, root } = createCookieClient({
+    fetchImpl: async () => expired
+      ? ({ ok: true, status: 200, json: async () => ({ signedIn: false, user: null }) })
+      : ({ ok: true, status: 200, json: async () => ({ signedIn: true, user: { id: 'u1', email: 'user@example.com' } }) })
+  });
+  await api.refresh();
+  expired = true;
+  root.navigator.locks = undefined;
+  await assert.rejects(api.refresh(), /refresh_coordination_unavailable/);
+  assert.equal(api.getState().signedIn, true);
+});
