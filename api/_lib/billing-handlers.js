@@ -125,7 +125,9 @@ async function publicPricing(req, res) {
     ]);
     const activePlans = Array.isArray(plans) ? plans.map(row => ({ planId: row.plan_id, monthlyPriceToman: Number(row.monthly_price_toman) })) : [];
     const durationDiscounts = Array.isArray(discounts) ? discounts.map(row => ({ months: Number(row.months), discountPercent: Number(row.discount_percent) })) : [];
-    return send(res, 200, { configured: activePlans.length === 2 && durationDiscounts.length === 5, plans: activePlans, discounts: durationDiscounts });
+    const cardNumber = String(process.env.DIGIYAR_CARD_NUMBER || '').replace(/\\s+/g, '');
+    const cardTransferReady = !!(String(process.env.DIGIYAR_CARD_HOLDER || '').trim() && String(process.env.DIGIYAR_BANK_NAME || '').trim() && /^\\d{16}$/.test(cardNumber));
+    return send(res, 200, { configured: activePlans.length === 2 && durationDiscounts.length === 5, plans: activePlans, discounts: durationDiscounts, paymentMethods: { wallet: true, cardTransfer: cardTransferReady, zarinpal: !!process.env.ZARINPAL_MERCHANT_ID } });
   } catch (_) { return send(res, 503, { error: 'pricing_not_configured' }); }
 }
 
