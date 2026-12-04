@@ -59,6 +59,8 @@ test('verification accepts only Zarinpal verified and already-verified codes',as
 test('database enforces idempotency, server-calculated amounts, service-only RPCs and atomic entitlement activation',()=>{
  for(const fragment of ['unique(user_id,idempotency_key)','amount_rial = amount_toman * 10','idempotency_key_reused_with_different_order','claim_membership_payment_request','for update',"status='paid'",'source,provider_reference','revoke all on function public.finalize_membership_payment','to service_role'])assert.ok(sql.includes(fragment),fragment);
  assert.match(sql,/enable row level security/i);
+ assert.match(sql,/security invoker/i);
+ assert.doesNotMatch(sql,/security definer/i);
  assert.match(sql,/revoke all on public\.membership_payment_orders from anon,authenticated/i);
 });
 
