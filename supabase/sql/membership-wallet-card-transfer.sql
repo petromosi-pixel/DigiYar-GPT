@@ -153,7 +153,7 @@ create or replace function public.billing_set_pricing(
   p_discount_rules jsonb
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $$
 declare
@@ -200,7 +200,7 @@ $$;
 create or replace function public.billing_wallet_summary(p_user_id uuid)
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $$
 declare
@@ -234,7 +234,7 @@ create or replace function public.billing_create_manual_transfer_request(
   p_user_note text default ''
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $$
 declare
@@ -293,7 +293,7 @@ create or replace function public.billing_create_wallet_subscription_order(
   p_user_id uuid,p_plan_id text,p_months integer,p_idempotency_key text
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $$
 declare
@@ -332,7 +332,7 @@ $$;
 create or replace function public.billing_pay_wallet_subscription_order(p_order_id uuid,p_user_id uuid)
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $$
 declare
@@ -381,7 +381,7 @@ create or replace function public.billing_review_manual_transfer(
   p_request_id uuid,p_admin_user_id uuid,p_approve boolean,p_admin_note text default ''
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $$
 declare
@@ -439,7 +439,7 @@ create or replace function public.create_membership_payment_order(
   p_amount_toman bigint,p_amount_rial bigint,p_idempotency_key text
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $
 declare
@@ -476,9 +476,12 @@ revoke all on public.user_subscriptions from anon,authenticated,service_role;
 revoke all on public.membership_payment_orders,public.membership_payment_events from anon,authenticated,service_role;
 grant usage on schema public to service_role;
 -- Direct REST reads only where the server needs them. Mutations go through audited RPCs.
-grant select on public.membership_plan_pricing,public.membership_discount_rules,
-  public.manual_payment_requests,public.user_subscriptions to service_role;
-grant select,update on public.membership_payment_orders to service_role;
+grant select,insert,update on public.membership_plan_pricing,
+  public.membership_discount_rules,public.wallet_accounts,public.manual_payment_requests,
+  public.wallet_subscription_orders,public.billing_admin_events to service_role;
+grant select,insert on public.wallet_ledger_entries to service_role;
+grant select,insert on public.user_subscriptions to service_role;
+grant select,insert,update on public.membership_payment_orders to service_role;
 grant select,insert on public.membership_payment_events to service_role;
 
 revoke all on function public.create_membership_payment_order(uuid,text,integer,integer,bigint,bigint,text) from public,anon,authenticated;
@@ -491,6 +494,8 @@ revoke all on function public.billing_create_wallet_subscription_order(uuid,text
 revoke all on function public.billing_pay_wallet_subscription_order(uuid,uuid) from public,anon,authenticated;
 revoke all on function public.billing_review_manual_transfer(uuid,uuid,boolean,text) from public,anon,authenticated;
 
+grant execute on function public.billing_require_service_role() to service_role;
+grant execute on function public.prevent_wallet_ledger_mutation() to service_role;
 grant execute on function public.create_membership_payment_order(uuid,text,integer,integer,bigint,bigint,text) to service_role;
 grant execute on function public.billing_set_pricing(uuid,text,bigint,jsonb) to service_role;
 grant execute on function public.billing_wallet_summary(uuid) to service_role;
