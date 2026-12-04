@@ -201,24 +201,14 @@ test('session establish rotates and verifies that both supplied tokens belong to
 });
 
 
-test('status rotates a refresh cookie when the access cookie has expired', async () => {
-  let refreshSubmitted = '';
+test('status is read-only and preserves the refresh cookie when access cookie is missing', async () => {
   const res = await invoke({
     method: 'GET', action: 'status', cookie: '__Host-dy_refresh=refresh-only',
-    fetchImpl: async (url, options = {}) => {
-      if (String(url).endsWith('/auth/v1/token?grant_type=refresh_token')) {
-        refreshSubmitted = JSON.parse(options.body).refresh_token;
-        return { ok: true, status: 200, json: async () => ({ access_token: 'fresh-access', refresh_token: 'fresh-refresh', expires_in: 3600 }) };
-      }
-      return { ok: true, status: 200, json: async () => ({ id: 'user-1', email: 'user@example.com' }) };
-    }
+    fetchImpl: async () => { throw new Error('status must not refresh'); }
   });
-  assert.equal(refreshSubmitted, 'refresh-only');
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.signedIn, true);
-  assert.match(cookies(res)[0], /fresh-access/);
-  assert.match(cookies(res)[1], /fresh-refresh/);
-  assert.equal(JSON.stringify(res.body).includes('fresh-access'), false);
+  assert.equal(res.body.signedIn, false);
+  assert.equal(cookies(res).length, 0);
 });
 
 test('password recovery sends a same-origin Supabase recovery request without exposing tokens', async () => {
