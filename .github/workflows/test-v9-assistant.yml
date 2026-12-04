@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'js/v9-hooshyar-assistant.js'
+      - 'js/v9-auth.js'
+      - 'api/auth/[action].js'
+      - 'tests/v9-auth.test.mjs'
       - 'js/v8-product-result-source.js'
       - 'sw.js'
       - 'index.html'
@@ -26,3 +29,5 @@ jobs:
           node-version: 22
       - name: Run central assistant contract
         run: npm run test:v9:assistant
+      - name: Run V9 email auth contract
+        run: npm run test:v9:auth
