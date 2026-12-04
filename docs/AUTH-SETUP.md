@@ -28,14 +28,14 @@ Supabase's built-in email sender is suitable only for limited development/testin
 
 - Sign up with email and a password of at least 8 characters.
 - If email confirmation is enabled, the user must confirm the email before signing in.
-- The currently connected browser flow still receives a Supabase session and persists it in browser local storage. A parallel cookie-session API is now available at `/api/auth/session`, but the UI has not been switched to it yet.
+- The V9 browser flow now uses the same-origin `/api/auth/session` endpoint. Access and refresh tokens remain in Secure, HttpOnly cookies and are never persisted in JavaScript-readable storage.
 - Password recovery sends a link back to the app. The recovery session is used to set a new password.
 - Sign-out revokes the active session through Supabase Auth.
 
 ## Security notes
 
 - The browser never receives the Supabase service-role key.
-- Auth requests are proxied through \`/api/auth/[action]\` and use the public anon/publishable key server-side.
+- Auth requests are proxied through \`/api/auth/session\` and use the public anon/publishable key server-side. The legacy bearer endpoint remains temporarily for compatibility and must be retired after rollout acceptance.
 - API responses are non-cacheable. Passwords are never stored by DigiYar.
 - Use only HTTPS origins. The API allowlist currently covers the production domain, the GitHub Pages origin, and project Preview domains matching \`digi-yar-core-*-digi-yar.vercel.app\`.
 
