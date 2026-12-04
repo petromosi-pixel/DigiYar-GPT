@@ -6,10 +6,11 @@ const bridge=readFileSync(new URL('../js/v8-membership-access.js',import.meta.ur
 const account=readFileSync(new URL('../js/v8-account-page.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 function createWindow({token='valid-token',response={planId:'professional',planLabel:'حرفه‌ای',subscription:{active:true,startsAt:'2026-11-01T00:00:00Z',endsAt:'2026-12-01T00:00:00Z'},features:[{id:'semantic_product_search',enabled:true}],paymentEnabled:false}}={}){
- const events=[];const listeners={};const doc={addEventListener:(name,fn)=>{listeners[name]=fn}};const w={document:doc,DigiYarAuth:{getAccessToken:async()=>token},fetch:async()=>({ok:true,json:async()=>response}),CustomEvent:function(name,init){this.type=name;this.detail=init&&init.detail},dispatchEvent:e=>events.push(e),DigiYarMembershipOpen:()=>{w.opened=true}};vm.runInNewContext(bridge,{window:w});return{w,events,listeners};
+ const events=[];const listeners={};const doc={addEventListener:(name,fn)=>{listeners[name]=fn}};const w={document:doc,DigiYarAuth:{getState:()=>({signedIn:!!token}),refresh:async()=>({signedIn:!!token})},fetch:async(_url,options)=>{w.lastFetchOptions=options;return{ok:true,json:async()=>response}},CustomEvent:function(name,init){this.type=name;this.detail=init&&init.detail},dispatchEvent:e=>events.push(e),DigiYarMembershipOpen:()=>{w.opened=true}};vm.runInNewContext(bridge,{window:w});return{w,events,listeners};
 }
 test('membership access is read from the authenticated server endpoint and exposes only server entitlements',async()=>{
  const {w}=createWindow();const state=await w.DigiYarMembershipAccess.refresh();
+ assert.equal(w.lastFetchOptions.credentials,'same-origin');assert.equal(w.lastFetchOptions.headers.Authorization,undefined);
  assert.equal(state.status,'ready');assert.equal(state.planId,'professional');assert.equal(w.DigiYarMembershipAccess.canAccess('semantic_product_search'),true);assert.equal(w.DigiYarMembershipAccess.canAccess('price_stock_alerts'),false);
 });
 test('missing authentication fails closed and never grants paid features',async()=>{
