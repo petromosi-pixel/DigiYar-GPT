@@ -498,7 +498,7 @@ grant usage on schema public to service_role;
 -- Server-only REST access is explicit and least-privilege. Wallet mutations use RPCs.
 grant select,insert,update on public.membership_plan_pricing,public.membership_discount_rules,
   public.manual_payment_requests,public.wallet_subscription_orders to service_role;
-grant select,insert on public.wallet_accounts to service_role;
+grant select,insert,update on public.wallet_accounts to service_role;
 grant select,insert on public.billing_admin_events,public.wallet_ledger_entries to service_role;
 grant select,insert on public.user_subscriptions to service_role;
 grant select,insert,update on public.membership_payment_orders to service_role;
