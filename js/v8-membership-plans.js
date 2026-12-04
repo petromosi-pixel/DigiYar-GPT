@@ -173,7 +173,7 @@ if(cardTransferForm)cardTransferForm.addEventListener('submit',async function(ev
   var token=await getMembershipAccessToken();if(!token)throw new Error('authentication_required');
   var key=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'dy-transfer-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   var body={requestType:cardTransferPurpose,amountToman:amount,planId:cardTransferPurpose==='subscription'?selectedPlan:null,months:cardTransferPurpose==='subscription'?selectedMonths:null,bankTrackingCode:String(transferReference.value||'').trim(),payerName:String(transferPayer.value||'').trim(),transferredAt:transferredAt.toISOString(),note:String(transferNote&&transferNote.value||'').slice(0,500)};
-  var response=await fetch(API_BASE+'/api/billing/card-transfer',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'Idempotency-Key':key},body:JSON.stringify(body)});
+  var response=await fetch(API_BASE+'/api/billing/card-transfer',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify(body)});
   var result=await response.json().catch(function(){return{}});
   if(!response.ok||!result.success)throw new Error(result.error||'transfer_request_failed');
   if(paymentNote)paymentNote.textContent='درخواست با موفقیت ثبت شد و در انتظار بررسی دستی است. تا تأیید مدیر، موجودی یا اشتراک تغییر نمی‌کند.';
@@ -191,7 +191,7 @@ if(checkoutButton)checkoutButton.addEventListener('click',async function(){
   var token=await getMembershipAccessToken();
   if(!token){if(paymentNote)paymentNote.textContent='برای پرداخت باید ابتدا وارد حساب کاربری تأییدشده شوی. اتصال ورود و احراز هویت هنوز در این نسخه فعال نشده است.';return;}
   var key=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'dy-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-  var response=await fetch(API_BASE+'/api/membership/checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
+  var response=await fetch(API_BASE+'/api/membership/checkout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
   var result=await response.json().catch(function(){return{}});
   if(!response.ok||!result.checkoutUrl)throw new Error(result.error||'checkout_failed');
   var url=new URL(result.checkoutUrl);
