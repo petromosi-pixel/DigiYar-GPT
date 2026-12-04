@@ -20,9 +20,7 @@ create table if not exists public.membership_discount_rules (
 
 create table if not exists public.wallet_accounts (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  balance_toman bigint not null default 0 check (balance_toman >= 0),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  created_at timestamptz not null default now()
 );
 
 create table if not exists public.wallet_ledger_entries (
@@ -210,7 +208,7 @@ begin
   perform public.billing_require_service_role();
   if p_user_id is null then raise exception 'user_required' using errcode='22023'; end if;
   insert into public.wallet_accounts(user_id) values(p_user_id) on conflict(user_id) do nothing;
-  select balance_toman into v_balance from public.wallet_accounts where user_id=p_user_id;
+  select coalesce(sum(amount_toman),0)::bigint into v_balance from public.wallet_ledger_entries where user_id=p_user_id;
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) into v_entries
   from (
     select id,amount_toman,balance_after_toman,entry_type,description,created_at
@@ -325,7 +323,7 @@ begin
   insert into public.wallet_accounts(user_id) values(p_user_id) on conflict(user_id) do nothing;
   return jsonb_build_object('order_id',v_order.id,'status',v_order.status,
     'amount_toman',v_order.amount_toman,'balance_toman',
-    (select balance_toman from public.wallet_accounts where user_id=p_user_id));
+    (select coalesce(sum(amount_toman),0)::bigint from public.wallet_ledger_entries where user_id=p_user_id));
 end;
 $$;
 
@@ -353,14 +351,15 @@ begin
     raise exception 'wallet_order_not_payable' using errcode='22023';
   end if;
   insert into public.wallet_accounts(user_id) values(p_user_id) on conflict(user_id) do nothing;
-  select balance_toman into v_balance from public.wallet_accounts where user_id=p_user_id for update;
+  perform 1 from public.wallet_accounts where user_id=p_user_id for update;
+  select coalesce(sum(amount_toman),0)::bigint into v_balance
+    from public.wallet_ledger_entries where user_id=p_user_id;
   if v_balance<v_order.amount_toman then
     update public.wallet_subscription_orders set status='insufficient_funds',updated_at=now() where id=v_order.id;
     return jsonb_build_object('paid',false,'insufficient_funds',true,
       'amount_toman',v_order.amount_toman,'balance_toman',v_balance);
   end if;
-  update public.wallet_accounts set balance_toman=balance_toman-v_order.amount_toman,updated_at=now()
-    where user_id=p_user_id returning balance_toman into v_balance;
+  v_balance:=v_balance-v_order.amount_toman;
   insert into public.wallet_ledger_entries(
     user_id,amount_toman,balance_after_toman,entry_type,source_type,source_id,description
   ) values(p_user_id,-v_order.amount_toman,v_balance,'subscription_purchase',
@@ -403,9 +402,10 @@ begin
   if p_approve then
     if v_request.request_type='wallet_topup' then
       insert into public.wallet_accounts(user_id) values(v_request.user_id) on conflict(user_id) do nothing;
-      select balance_toman into v_balance from public.wallet_accounts where user_id=v_request.user_id for update;
-      update public.wallet_accounts set balance_toman=balance_toman+v_request.amount_toman,updated_at=now()
-        where user_id=v_request.user_id returning balance_toman into v_balance;
+      perform 1 from public.wallet_accounts where user_id=v_request.user_id for update;
+      select coalesce(sum(amount_toman),0)::bigint into v_balance
+        from public.wallet_ledger_entries where user_id=v_request.user_id;
+      v_balance:=v_balance+v_request.amount_toman;
       insert into public.wallet_ledger_entries(
         user_id,amount_toman,balance_after_toman,entry_type,source_type,source_id,description,created_by
       ) values(v_request.user_id,v_request.amount_toman,v_balance,'card_topup',
@@ -497,7 +497,8 @@ grant usage on schema public to service_role;
 
 -- Server-only REST access is explicit and least-privilege. Wallet mutations use RPCs.
 grant select,insert,update on public.membership_plan_pricing,public.membership_discount_rules,
-  public.wallet_accounts,public.manual_payment_requests,public.wallet_subscription_orders to service_role;
+  public.manual_payment_requests,public.wallet_subscription_orders to service_role;
+grant select,insert on public.wallet_accounts to service_role;
 grant select,insert on public.billing_admin_events,public.wallet_ledger_entries to service_role;
 grant select,insert on public.user_subscriptions to service_role;
 grant select,insert,update on public.membership_payment_orders to service_role;
