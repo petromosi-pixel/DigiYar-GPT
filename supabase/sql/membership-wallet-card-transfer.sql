@@ -104,6 +104,16 @@ create table if not exists public.billing_admin_events (
 );
 create index if not exists billing_admin_events_target_idx
   on public.billing_admin_events(target_type,target_id,created_at desc);
+create index if not exists billing_admin_events_admin_user_id_idx
+  on public.billing_admin_events(admin_user_id);
+create index if not exists manual_payment_requests_reviewed_by_idx
+  on public.manual_payment_requests(reviewed_by);
+create index if not exists membership_discount_rules_updated_by_idx
+  on public.membership_discount_rules(updated_by);
+create index if not exists membership_plan_pricing_updated_by_idx
+  on public.membership_plan_pricing(updated_by);
+create index if not exists wallet_ledger_entries_created_by_idx
+  on public.wallet_ledger_entries(created_by);
 
 -- Existing subscription source constraint is expanded for manual transfer and wallet purchases.
 alter table public.membership_payment_orders
