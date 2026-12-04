@@ -99,7 +99,7 @@ function upstreamError(payload) {
 }
 
 function isConfirmedInvalid(status, payload) {
-  if (status === 401 || status === 403) return true;
+  if (status === 401) return true;
   if (status !== 400) return false;
   return upstreamError(payload) === 'invalid_or_expired_token';
 }
@@ -138,7 +138,7 @@ module.exports = async function cookieSessionHandler(req, res) {
       if (!accessToken) return send(res, 200, { signedIn: false, user: null });
       const verified = await verifyAccessToken(config.base, config.apiKey, accessToken);
       if (!verified.ok) {
-        if (verified.status === 401 || verified.status === 403) {
+        if (verified.status === 401) {
           clearSessionCookies(res);
           return send(res, 200, { signedIn: false, user: null });
         }
@@ -168,9 +168,12 @@ module.exports = async function cookieSessionHandler(req, res) {
       if (!data.access_token || !data.refresh_token) {
         return send(res, 200, { success: true, confirmationRequired: true, user: safeUser(data.user) });
       }
-      const verified = await verifyAccessToken(config.base, config.apiKey, data.access_token);
-      if (!verified.ok) return send(res, 502, { error: 'auth_session_validation_failed' });
       writeSessionCookies(res, data);
+      const verified = await verifyAccessToken(config.base, config.apiKey, data.access_token);
+      if (!verified.ok) {
+        if (verified.status === 401) clearSessionCookies(res);
+        return send(res, 502, { error: 'auth_session_validation_failed' });
+      }
       return send(res, 200, { success: true, signedIn: true, user: verified.user });
     }
 
@@ -182,8 +185,19 @@ module.exports = async function cookieSessionHandler(req, res) {
       }
       const verified = await verifyAccessToken(config.base, config.apiKey, suppliedAccess);
       if (!verified.ok) return send(res, verified.status === 401 ? 401 : 502, { error: 'invalid_or_unverified_session' });
-      writeSessionCookies(res, { access_token: suppliedAccess, refresh_token: suppliedRefresh, expires_in: Number(body.expiresIn) || 3600 });
-      return send(res, 200, { success: true, signedIn: true, user: verified.user });
+      const rotatedResponse = await supabaseRequest(config.base, config.apiKey, '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST', body: { refresh_token: suppliedRefresh }
+      });
+      const rotated = await rotatedResponse.json().catch(() => ({}));
+      if (!rotatedResponse.ok || !rotated.access_token || !rotated.refresh_token) {
+        return send(res, rotatedResponse.status === 400 || rotatedResponse.status === 401 ? 401 : 502, { error: 'session_pair_validation_failed' });
+      }
+      const rotatedUser = await verifyAccessToken(config.base, config.apiKey, rotated.access_token);
+      if (!rotatedUser.ok || rotatedUser.user.id !== verified.user.id) {
+        return send(res, 401, { error: 'session_pair_mismatch' });
+      }
+      writeSessionCookies(res, rotated);
+      return send(res, 200, { success: true, signedIn: true, user: rotatedUser.user });
     }
 
     if (action === 'refresh') {
@@ -199,21 +213,39 @@ module.exports = async function cookieSessionHandler(req, res) {
         }
         return send(res, upstream.status === 429 ? 429 : 502, { error: 'auth_service_unavailable' });
       }
-      const verified = await verifyAccessToken(config.base, config.apiKey, data.access_token);
-      if (!verified.ok) return send(res, 502, { error: 'auth_session_validation_failed' });
       writeSessionCookies(res, data);
+      const verified = await verifyAccessToken(config.base, config.apiKey, data.access_token);
+      if (!verified.ok) {
+        if (verified.status === 401) clearSessionCookies(res);
+        return send(res, 502, { error: 'auth_session_validation_failed' });
+      }
       return send(res, 200, { success: true, signedIn: true, user: verified.user });
     }
 
     if (action === 'logout') {
-      if (!accessToken) {
+      let logoutAccessToken = accessToken;
+      if (!logoutAccessToken && refreshToken) {
+        const refreshResponse = await supabaseRequest(config.base, config.apiKey, '/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST', body: { refresh_token: refreshToken }
+        });
+        const refreshed = await refreshResponse.json().catch(() => ({}));
+        if (!refreshResponse.ok) {
+          if (isConfirmedInvalid(refreshResponse.status, refreshed)) {
+            clearSessionCookies(res);
+            return send(res, 200, { success: true, signedIn: false });
+          }
+          return send(res, 502, { error: 'logout_failed' });
+        }
+        logoutAccessToken = String(refreshed.access_token || '');
+      }
+      if (!logoutAccessToken) {
         clearSessionCookies(res);
         return send(res, 200, { success: true, signedIn: false });
       }
       const upstream = await supabaseRequest(config.base, config.apiKey, '/auth/v1/logout', {
-        method: 'POST', accessToken, body: {}
+        method: 'POST', accessToken: logoutAccessToken, body: {}
       });
-      if (!upstream.ok && ![401, 403].includes(upstream.status)) {
+      if (!upstream.ok && upstream.status !== 401) {
         return send(res, 502, { error: 'logout_failed' });
       }
       clearSessionCookies(res);
