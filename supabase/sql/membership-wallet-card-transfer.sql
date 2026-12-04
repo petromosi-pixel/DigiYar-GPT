@@ -532,12 +532,19 @@ alter table public.billing_admin_events enable row level security;
 
 revoke all on public.membership_plan_pricing,public.membership_discount_rules,
   public.wallet_accounts,public.wallet_ledger_entries,public.manual_payment_requests,
-  public.wallet_subscription_orders,public.billing_admin_events from public,anon,authenticated;
+  public.wallet_subscription_orders,public.billing_admin_events
+  from public,anon,authenticated,service_role;
+revoke all on public.user_subscriptions,public.membership_payment_orders,public.membership_payment_events
+  from public,anon,authenticated,service_role;
 grant usage on schema public to service_role;
-grant select,insert,update,delete on public.membership_plan_pricing,
-  public.membership_discount_rules,public.wallet_accounts,public.manual_payment_requests,
-  public.wallet_subscription_orders,public.billing_admin_events to service_role;
-grant select,insert on public.wallet_ledger_entries to service_role;
+
+-- Server-only REST access is explicit and least-privilege. Wallet mutations use RPCs.
+grant select,insert,update on public.membership_plan_pricing,public.membership_discount_rules,
+  public.wallet_accounts,public.manual_payment_requests,public.wallet_subscription_orders to service_role;
+grant select,insert on public.billing_admin_events,public.wallet_ledger_entries to service_role;
+grant select,insert on public.user_subscriptions to service_role;
+grant select,insert,update on public.membership_payment_orders to service_role;
+grant select,insert on public.membership_payment_events to service_role;
 
 revoke all on function public.prevent_wallet_ledger_mutation() from public,anon,authenticated;
 revoke all on function public.billing_require_service_role() from public,anon,authenticated;
