@@ -1,53 +1,52 @@
-/* DigiYar V9 email/password authentication bridge. */
+/* DigiYar V9 same-origin HttpOnly cookie authentication. */
 (function (root) {
   'use strict';
-  var STORAGE_KEY = 'digiyar-auth-session-v1';
-  var session = null;
+  var SESSION_API = '/api/auth/session';
+  var state = { signedIn: false, user: null };
   var recoveryMode = false;
-  var refreshPending = null;
-  var REFRESH_LOCK_KEY = STORAGE_KEY + ':refresh-lock';
-  var tabId = String(Date.now()) + '-' + Math.random().toString(36).slice(2);
   var rendered = typeof WeakSet === 'function' ? new WeakSet() : null;
+  var channel = null;
+  var statusPending = null;
+  var refreshPending = null;
 
-  function readSession() {
-    try {
-      var value = JSON.parse(root.localStorage.getItem(STORAGE_KEY) || 'null');
-      return value && value.access_token && value.refresh_token ? value : null;
-    } catch (_) { return null; }
-  }
-  function saveSession(value) {
-    if (!value || !value.access_token || !value.refresh_token) return clearSession();
-    var next = {
-      access_token: String(value.access_token),
-      refresh_token: String(value.refresh_token),
-      expires_at: Number(value.expires_at || (Math.floor(Date.now() / 1000) + Number(value.expires_in || 3600))),
-      user: value.user || (session && session.user) || null
-    };
-    session = next;
-    try { root.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (_) {}
-    publish();
-  }
-  function clearSession() {
-    session = null;
-    try { root.localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-    publish();
-  }
   function publish() {
-    try { root.dispatchEvent(new root.CustomEvent('digiyar:auth-state-changed', { detail: getState() })); } catch (_) {}
+    var snapshot = getState();
+    try { root.dispatchEvent(new root.CustomEvent('digiyar:auth-state-changed', { detail: snapshot })); } catch (_) {}
+    try { if (channel) channel.postMessage({ type: 'auth-state-changed' }); } catch (_) {}
+    try { root.localStorage.setItem('digiyar-auth-state-event', String(Date.now())); } catch (_) {}
   }
   function getState() {
     return {
-      signedIn: !!(session && session.access_token),
-      email: session && session.user && session.user.email || '',
-      userId: session && session.user && session.user.id || '',
+      signedIn: state.signedIn,
+      email: state.user && state.user.email || '',
+      userId: state.user && state.user.id || '',
       recovery: recoveryMode
     };
   }
-  async function request(action, body, token) {
-    var headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
-    if (token) headers.Authorization = 'Bearer ' + token;
-    var response = await root.fetch('/api/auth/' + encodeURIComponent(action), {
-      method: 'POST', cache: 'no-store', headers: headers, body: JSON.stringify(body || {})
+  function setState(data) {
+    state = {
+      signedIn: !!(data && data.signedIn && data.user && data.user.id),
+      user: data && data.user && typeof data.user.id === 'string'
+        ? { id: data.user.id, email: data.user.email || null, phone: data.user.phone || null }
+        : null
+    };
+    publish();
+    return getState();
+  }
+  function apiUrl(action) { return SESSION_API + '?action=' + encodeURIComponent(action); }
+  async function request(action, body, method) {
+    if (!/\.vercel\.app$/i.test(String(root.location && root.location.hostname || ''))) {
+      var unsupported = new Error('cookie_auth_requires_vercel_origin');
+      unsupported.code = unsupported.message;
+      throw unsupported;
+    }
+    var verb = method || 'POST';
+    var response = await root.fetch(apiUrl(action), {
+      method: verb,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: verb === 'GET' ? { Accept: 'application/json' } : { 'Content-Type': 'application/json', Accept: 'application/json' },
+      ...(verb === 'GET' ? {} : { body: JSON.stringify(body || {}) })
     });
     var data = await response.json().catch(function () { return {}; });
     if (!response.ok) {
@@ -58,75 +57,58 @@
     }
     return data;
   }
-  function sleep(ms) { return new Promise(function (resolve) { root.setTimeout(resolve, ms); }); }
-  async function acquireRefreshLock() {
-    var started = Date.now();
-    while (Date.now() - started < 20000) {
-      var now = Date.now();
-      var current = null;
-      try { current = JSON.parse(root.localStorage.getItem(REFRESH_LOCK_KEY) || 'null'); } catch (_) {}
-      if (!current || Number(current.expiresAt) < now || current.owner === tabId) {
-        var lease = { owner: tabId, expiresAt: now + 18000 };
-        try {
-          root.localStorage.setItem(REFRESH_LOCK_KEY, JSON.stringify(lease));
-          var check = JSON.parse(root.localStorage.getItem(REFRESH_LOCK_KEY) || 'null');
-          if (check && check.owner === tabId) return function () {
-            try {
-              var held = JSON.parse(root.localStorage.getItem(REFRESH_LOCK_KEY) || 'null');
-              if (held && held.owner === tabId) root.localStorage.removeItem(REFRESH_LOCK_KEY);
-            } catch (_) {}
-          };
-        } catch (_) { return function () {}; }
-      }
-      await sleep(60 + Math.floor(Math.random() * 60));
-    }
-    throw new Error('refresh_lock_timeout');
-  }
   async function refreshSession() {
-    var release = await acquireRefreshLock();
-    try {
-      var latest = readSession();
-      if (latest) session = latest;
-      if (!session) return null;
-      if (Number(session.expires_at) > Math.floor(Date.now() / 1000) + 90) return session.access_token;
-      try {
-        var data = await request('refresh', { refreshToken: session.refresh_token });
-        if (!data.access_token || !data.refresh_token) throw new Error('invalid_refresh_response');
-        saveSession(data);
-        return session.access_token;
-      } catch (error) {
-        if (error.code === 'invalid_or_expired_token' || error.status === 401 || error.status === 400) {
-          clearSession();
-          return null;
-        }
-        throw error;
-      }
-    } finally { release(); }
-  }
-  async function getAccessToken() {
-    if (!session) session = readSession();
-    if (!session) return null;
-    var now = Math.floor(Date.now() / 1000);
-    if (Number(session.expires_at) > now + 90) return session.access_token;
     if (refreshPending) return refreshPending;
-    refreshPending = refreshSession();
+    var run = async function () {
+      var locks = root.navigator && root.navigator.locks;
+      if (locks && typeof locks.request === 'function') {
+        return locks.request('digiyar-auth-cookie-refresh', async function () {
+          var data = await request('refresh', {});
+          if (data.signedIn && data.user) setState(data);
+          return data;
+        });
+      }
+      /* Without Web Locks, do not race rotating refresh tokens across tabs. */
+      throw Object.assign(new Error('refresh_coordination_unavailable'), { code: 'refresh_coordination_unavailable' });
+    };
+    refreshPending = run();
     try { return await refreshPending; } finally { refreshPending = null; }
   }
-  function consumeAuthHash() {
+  async function loadStatus(options) {
+    if (statusPending) return statusPending;
+    statusPending = (async function () {
+      try {
+        var data = await request('status', null, 'GET');
+        if (data.signedIn && data.user) return setState(data);
+        if (options && options.allowRefresh && root.navigator && root.navigator.locks) {
+          try {
+            await refreshSession();
+            data = await request('status', null, 'GET');
+            if (data.signedIn && data.user) return setState(data);
+          } catch (_) { /* Preserve a recoverable signed-out state on refresh failure. */ }
+        }
+        return setState({ signedIn: false, user: null });
+      } catch (_) {
+        /* A transient outage must not be interpreted as a confirmed logout. */
+        throw _;
+      }
+    })();
+    try { return await statusPending; } finally { statusPending = null; }
+  }
+  async function consumeAuthHash() {
     var raw = String(root.location && root.location.hash || '');
-    if (!raw || raw.length < 2) {
-      if (/auth=recovery/.test(String(root.location && root.location.search || ''))) recoveryMode = true;
-      return;
-    }
+    if (/auth=recovery/.test(String(root.location && root.location.search || ''))) recoveryMode = true;
+    if (!raw || raw.length < 2) return;
     var params = new URLSearchParams(raw.slice(1));
     var access = params.get('access_token'), refresh = params.get('refresh_token');
     var type = params.get('type') || '';
-    if (access && refresh) {
-      saveSession({ access_token: access, refresh_token: refresh, expires_in: Number(params.get('expires_in') || 3600), user: null });
-      if (type === 'recovery' || /auth=recovery/.test(String(root.location.search || ''))) recoveryMode = true;
+    if (!access || !refresh) return;
+    try {
+      var established = await request('establish', { accessToken: access, refreshToken: refresh });
+      if (established.signedIn && established.user) setState(established);
+      if (type === 'recovery') recoveryMode = true;
+    } finally {
       try { root.history.replaceState({}, root.document.title, root.location.pathname + root.location.search); } catch (_) {}
-    } else if (/auth=recovery/.test(String(root.location.search || ''))) {
-      recoveryMode = true;
     }
   }
   function addStyles() {
@@ -138,9 +120,12 @@
   }
   async function init() {
     addStyles();
-    consumeAuthHash();
-    if (!session) session = readSession();
-    if (session) await getAccessToken();
+    try {
+      await consumeAuthHash();
+      await loadStatus({ allowRefresh: true });
+    } catch (_) {
+      /* Keep the last in-memory state if the auth service is temporarily unavailable. */
+    }
     publish();
     return getState();
   }
@@ -155,7 +140,9 @@
       invalid_or_expired_token: 'لینک یا نشست معتبر نیست یا منقضی شده است.',
       auth_backend_not_configured: 'تنظیمات اتصال احراز هویت هنوز در Vercel تکمیل نشده است.',
       auth_service_unavailable: 'سرویس احراز هویت فعلاً پاسخ‌گو نیست.',
-      origin_not_allowed: 'این دامنه هنوز برای احراز هویت مجاز نشده است.'
+      origin_not_allowed: 'این دامنه هنوز برای احراز هویت مجاز نشده است.',
+      cookie_auth_requires_vercel_origin: 'برای ورود امن، نسخهٔ دیجی‌یار را از دامنهٔ Vercel باز کن.',
+      refresh_coordination_unavailable: 'مرورگر امکان هماهنگی امن تمدید نشست را ندارد؛ صفحه را دوباره بارگذاری کن.'
     };
     return messages[code] || 'انجام درخواست ناموفق بود. دوباره تلاش کن.';
   }
@@ -172,13 +159,12 @@
   }
   function paint(container) {
     if (!container) return;
-    if (!session) session = readSession();
-    var state = getState();
+    var current = getState();
     var view = container.getAttribute('data-auth-view') || 'login';
-    if (recoveryMode && state.signedIn) {
+    if (recoveryMode && current.signedIn) {
       container.innerHTML = '<h2>تعیین رمز عبور جدید</h2><form class="dyac-auth-form" data-auth-form="update-password"><label>رمز عبور جدید<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label><label>تکرار رمز عبور<input name="confirmPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label><button class="dyac-primary" type="submit">ذخیره رمز جدید</button></form><p class="dyac-auth-status" data-auth-status role="status"></p>';
-    } else if (state.signedIn) {
-      container.innerHTML = '<h2>حساب کاربری</h2><div class="dyac-card dyac-security"><strong>وضعیت ورود: فعال</strong><p>' + escapeHtml(state.email) + '</p><div class="dyac-row"><span>روش ورود</span><b>ایمیل و رمز عبور</b></div><button type="button" class="dyac-primary" data-auth-mode="logout">خروج از حساب</button></div><button type="button" class="dyac-auth-link" data-auth-mode="recovery">تغییر رمز عبور</button><p class="dyac-auth-status" data-auth-status role="status"></p>';
+    } else if (current.signedIn) {
+      container.innerHTML = '<h2>حساب کاربری</h2><div class="dyac-card dyac-security"><strong>وضعیت ورود: فعال</strong><p>' + escapeHtml(current.email) + '</p><div class="dyac-row"><span>روش ورود</span><b>ایمیل و رمز عبور</b></div><button type="button" class="dyac-primary" data-auth-mode="logout">خروج از حساب</button></div><button type="button" class="dyac-auth-link" data-auth-mode="recovery">تغییر رمز عبور</button><p class="dyac-auth-status" data-auth-status role="status"></p>';
     } else if (recoveryMode) {
       container.innerHTML = '<h2>بازیابی رمز عبور</h2><p class="dyac-note">لینک بازیابی را از ایمیلت باز کن تا بتوانی رمز جدید تعیین کنی.</p><p class="dyac-auth-status" data-auth-status role="status"></p><button type="button" class="dyac-auth-link" data-auth-mode="login">بازگشت به ورود</button>';
     } else if (view === 'signup') {
@@ -205,17 +191,12 @@
       try {
         if (action === 'login') {
           var login = await request('login', { email: data.get('email'), password: data.get('password') });
-          saveSession(login);
-          recoveryMode = false;
-          paint(container);
-          setStatus(container, 'با موفقیت وارد حساب شدی.', false);
+          if (!login.signedIn) throw Object.assign(new Error('invalid_login_response'), { code: 'invalid_login_response' });
+          setState(login); recoveryMode = false; paint(container); setStatus(container, 'با موفقیت وارد حساب شدی.', false);
         } else if (action === 'signup') {
           var signup = await request('signup', { email: data.get('email'), password: data.get('password'), fullName: data.get('fullName') });
-          if (signup.access_token && signup.refresh_token) {
-            saveSession(signup);
-            recoveryMode = false;
-            paint(container);
-            setStatus(container, 'حساب ساخته شد و وارد شدی.', false);
+          if (signup.signedIn && signup.user) {
+            setState(signup); recoveryMode = false; paint(container); setStatus(container, 'حساب ساخته شد و وارد شدی.', false);
           } else {
             setStatus(container, 'ثبت‌نام انجام شد. برای فعال‌سازی حساب، لینک تأیید را از ایمیلت باز کن.', false);
           }
@@ -224,17 +205,13 @@
           setStatus(container, 'اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی ارسال می‌شود.', false);
         } else if (action === 'update-password') {
           var password = String(data.get('password') || '');
-          if (password !== String(data.get('confirmPassword') || '')) throw new Error('password_mismatch');
-          var token = await getAccessToken();
-          if (!token) throw new Error('invalid_or_expired_token');
-          await request('update-password', { password: password }, token);
-          recoveryMode = false;
-          clearSession();
-          paint(container);
+          if (password !== String(data.get('confirmPassword') || '')) throw Object.assign(new Error('password_mismatch'), { code: 'password_mismatch' });
+          await request('update-password', { password: password });
+          recoveryMode = false; setState({ signedIn: false, user: null }); paint(container);
           setStatus(container, 'رمز عبور تغییر کرد. اکنون با رمز جدید وارد شو.', false);
         }
       } catch (error) {
-        setStatus(container, error.message === 'password_mismatch' ? 'تکرار رمز عبور با رمز اصلی یکسان نیست.' : messageFor(error.code || error.message), true);
+        setStatus(container, error.code === 'password_mismatch' ? 'تکرار رمز عبور با رمز اصلی یکسان نیست.' : messageFor(error.code || error.message), true);
       } finally {
         if (submit && submit.isConnected) submit.disabled = false;
       }
@@ -245,13 +222,11 @@
       var next = mode.getAttribute('data-auth-mode');
       if (next === 'logout') {
         try {
-          var token = await getAccessToken();
-          if (token) await request('logout', {}, token);
-          clearSession();
-          recoveryMode = false;
+          await request('logout', {});
+          setState({ signedIn: false, user: null }); recoveryMode = false;
         } catch (error) {
           paint(container);
-          setStatus(container, 'خروج از حساب در سرور انجام نشد؛ نشست محلی حفظ شد. ' + messageFor(error.code || error.message), true);
+          setStatus(container, 'خروج از حساب در سرور انجام نشد؛ نشست حفظ شد. ' + messageFor(error.code || error.message), true);
           return;
         }
       } else if (next === 'recovery') {
@@ -266,23 +241,28 @@
     paint(container);
   }
 
-  if (root.addEventListener) root.addEventListener('storage', function (event) {
-    if (event && event.key === STORAGE_KEY) {
-      try { session = event.newValue ? JSON.parse(event.newValue) : null; } catch (_) { session = null; }
-      publish();
-    }
-  });
-  session = readSession();
-  consumeAuthHash();
+  if (typeof root.BroadcastChannel === 'function') {
+    try {
+      channel = new root.BroadcastChannel('digiyar-auth-state');
+      channel.addEventListener('message', function (event) {
+        if (event && event.data && event.data.type === 'auth-state-changed') loadStatus().then(function () { publish(); }).catch(function () {});
+      });
+    } catch (_) { channel = null; }
+  }
+  if (root.addEventListener) {
+    root.addEventListener('storage', function (event) {
+      if (event && event.key === 'digiyar-auth-state-event') loadStatus().catch(function () {});
+    });
+    root.addEventListener('focus', function () { loadStatus().catch(function () {}); });
+  }
   root.DigiYarAuth = Object.freeze({
     init: init,
     render: render,
     getState: getState,
-    getAccessToken: getAccessToken,
+    refresh: function () { return loadStatus({ allowRefresh: true }); },
     signOut: async function () {
-      var token = await getAccessToken();
-      if (token) await request('logout', {}, token);
-      clearSession();
+      await request('logout', {});
+      setState({ signedIn: false, user: null });
       return true;
     }
   });
