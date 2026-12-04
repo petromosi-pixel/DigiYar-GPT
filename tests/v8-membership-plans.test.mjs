@@ -85,8 +85,8 @@ test('comparison rows are rendered from the shared catalog, not duplicated HTML 
 
 test('paid tier prices and duration discounts come only from the live pricing API',()=>{
  assert.match(js,/loadDynamicPricing/);
- assert.match(js,/api\\/billing\\/pricing/);
- assert.match(js,/CONFIG\\.pricingReady/);
+ assert.ok(js.includes('/api/billing/pricing'));
+ assert.ok(js.includes('CONFIG.pricingReady'));
  assert.match(js,/قیمت آزمایشی مبنای پرداخت نیست/);
  assert.doesNotMatch(js,/199000|499000/);
 });
@@ -95,7 +95,7 @@ test('membership UI exposes wallet checkout and manual card-transfer submission 
  assert.match(html,/v8MembershipWalletPanel/);
  assert.match(html,/v8MembershipWalletCheckout/);
  assert.match(html,/v8MembershipCardTransferForm/);
- assert.match(js,/api\\/billing\\/wallet\\/checkout/);
- assert.match(js,/api\\/billing\\/card-transfer/);
+ assert.ok(js.includes('/api/billing/wallet/checkout'));
+ assert.ok(js.includes('/api/billing/card-transfer'));
  assert.match(js,/در انتظار بررسی دستی/);
 });
