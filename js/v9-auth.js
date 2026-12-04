@@ -254,15 +254,15 @@
     try {
       channel = new root.BroadcastChannel('digiyar-auth-state');
       channel.addEventListener('message', function (event) {
-        if (event && event.data && event.data.type === 'auth-state-changed') loadStatus().then(function () { publish(); }).catch(function () {});
+        if (event && event.data && event.data.type === 'auth-state-changed') loadStatus({ allowRefresh: true }).then(function () { publish(); }).catch(function () {});
       });
     } catch (_) { channel = null; }
   }
   if (root.addEventListener) {
     root.addEventListener('storage', function (event) {
-      if (event && event.key === 'digiyar-auth-state-event') loadStatus().catch(function () {});
+      if (event && event.key === 'digiyar-auth-state-event') loadStatus({ allowRefresh: true }).catch(function () {});
     });
-    root.addEventListener('focus', function () { loadStatus().catch(function () {}); });
+    root.addEventListener('focus', function () { loadStatus({ allowRefresh: true }).catch(function () {}); });
   }
   root.DigiYarAuth = Object.freeze({
     init: init,
