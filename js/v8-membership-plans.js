@@ -3,7 +3,7 @@
 'use strict';
 var CATALOG=window.DigiYarMembershipCatalog;
 if(!CATALOG)throw new Error('membership_catalog_not_loaded');
-var API_BASE=/vercel\\.app$/i.test(window.location.hostname)?window.location.origin:'https://digi-yar-core.vercel.app';
+var API_BASE=/vercel\.app$/i.test(window.location.hostname)?window.location.origin:'https://digi-yar-core.vercel.app';
 var CONFIG={version:'2.3.0',pricingStatus:'unconfigured',pricingReady:false,paymentEnabled:false,paymentMethods:{wallet:false,cardTransfer:false,zarinpal:false},discounts:Object.assign({},CATALOG.discounts),durations:Object.keys(CATALOG.discounts).map(function(months){return{months:Number(months),discount:CATALOG.discounts[months]}}),plans:JSON.parse(JSON.stringify(CATALOG.plans))};
 var root=document.getElementById('v8MembershipPlans'),page=document.getElementById('dyMembershipPage');if(!root||!page)return;
 var fmt=new Intl.NumberFormat('fa-IR'),selectedPlan=null,selectedMonths=null;
@@ -93,6 +93,100 @@ async function getMembershipAccessToken(){
  }
  return null;
 }
+async function loadDynamicPricing(){
+ try{
+  var response=await fetch(API_BASE+'/api/billing/pricing',{method:'GET',cache:'no-store',credentials:'omit',headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('pricing_unavailable');
+  var data=await response.json();
+  if(!data||!data.configured||!Array.isArray(data.plans)||!Array.isArray(data.discounts))throw new Error('pricing_not_configured');
+  data.plans.forEach(function(item){if(CONFIG.plans[item.planId]&&Number.isSafeInteger(Number(item.monthlyPriceToman))&&Number(item.monthlyPriceToman)>0)CONFIG.plans[item.planId].monthlyPrice=Number(item.monthlyPriceToman)});
+  CONFIG.discounts={};
+  data.discounts.forEach(function(item){CONFIG.discounts[Number(item.months)]=Number(item.discountPercent)});
+  CONFIG.durations=Object.keys(CONFIG.discounts).map(function(months){return{months:Number(months),discount:CONFIG.discounts[months]}}).sort(function(a,b){return a.months-b.months});
+  CONFIG.paymentMethods=Object.assign({wallet:false,cardTransfer:false,zarinpal:false},data.paymentMethods||{});
+  CONFIG.paymentEnabled=!!CONFIG.paymentMethods.zarinpal;
+  CONFIG.pricingReady=CONFIG.durations.length===5&&!!CONFIG.plans.professional.monthlyPrice&&!!CONFIG.plans.commercial.monthlyPrice;
+  CONFIG.pricingStatus=CONFIG.pricingReady?'database':'unconfigured';
+  if(selectedPlan&&selectedPlan!=='base')setDurationOptions();
+  updateCost();
+ }catch(_){
+  CONFIG.pricingReady=false;CONFIG.paymentEnabled=false;CONFIG.pricingStatus='unconfigured';
+  updateCost();
+ }
+}
+async function loadWalletBalance(){
+ if(!walletBalance)return;
+ if(!CONFIG.paymentMethods.wallet){walletBalance.textContent='بستر کیف پول هنوز آمادهٔ استفاده نیست.';if(walletCheckoutButton)walletCheckoutButton.hidden=true;return}
+ try{
+  var token=await getMembershipAccessToken();
+  if(!token){walletBalance.textContent='برای مشاهده و استفاده از کیف پول ابتدا وارد حساب کاربری شوید.';if(walletCheckoutButton)walletCheckoutButton.hidden=true;return}
+  var response=await fetch(API_BASE+'/api/billing/wallet',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+  var data=await response.json().catch(function(){return{}});
+  if(!response.ok)throw new Error(data.error||'wallet_unavailable');
+  walletBalance.textContent='موجودی کیف پول: '+money(Number(data.balanceToman||0));
+  if(walletCheckoutButton)walletCheckoutButton.hidden=!(selectedPlan&&selectedPlan!=='base'&&typeof selectedMonths==='number');
+ }catch(_){walletBalance.textContent='دریافت موجودی کیف پول انجام نشد؛ ورود و اتصال حساب را بررسی کنید.';if(walletCheckoutButton)walletCheckoutButton.hidden=true}
+}
+async function loadCardTransferInstructions(){
+ if(!cardInstructions)return;
+ if(!CONFIG.paymentMethods.cardTransfer){cardInstructions.textContent='اطلاعات کارت مقصد هنوز در تنظیمات سرور ثبت نشده است.';if(cardTransferForm)cardTransferForm.hidden=true;return}
+ try{
+  var token=await getMembershipAccessToken();
+  if(!token){cardInstructions.textContent='برای دریافت اطلاعات کارت مقصد و ثبت انتقال، ابتدا وارد حساب کاربری شوید.';if(cardTransferForm)cardTransferForm.hidden=true;return}
+  var response=await fetch(API_BASE+'/api/billing/payment-instructions',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+  var data=await response.json().catch(function(){return{}});
+  if(!response.ok||!data.available||!data.instructions)throw new Error('card_transfer_not_configured');
+  cardInstructions.textContent='بانک: '+data.instructions.bankName+' · به نام: '+data.instructions.cardHolder+' · شماره کارت: '+data.instructions.cardNumber;
+  if(cardTransferForm)cardTransferForm.hidden=false;
+ }catch(_){cardInstructions.textContent='اطلاعات کارت مقصد در دسترس نیست. تا زمان تکمیل تنظیمات، انتقال وجه انجام ندهید.';if(cardTransferForm)cardTransferForm.hidden=true}
+}
+if(walletCheckoutButton)walletCheckoutButton.addEventListener('click',async function(){
+ if(!CONFIG.pricingReady||!selectedPlan||selectedPlan==='base'||typeof selectedMonths!=='number')return;
+ walletCheckoutButton.disabled=true;walletCheckoutButton.textContent='در حال بررسی موجودی…';
+ try{
+  var token=await getMembershipAccessToken();if(!token)throw new Error('authentication_required');
+  var key=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'dy-wallet-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+  var response=await fetch(API_BASE+'/api/billing/wallet/checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
+  var result=await response.json().catch(function(){return{}});
+  if(response.status===402&&result.insufficientFunds){if(paymentNote)paymentNote.textContent='موجودی کافی نیست. هزینه: '+money(result.amountToman)+' · موجودی: '+money(result.balanceToman)+'. کیف پول را شارژ کنید.';return}
+  if(!response.ok||!result.success)throw new Error(result.error||'wallet_checkout_failed');
+  if(paymentNote)paymentNote.textContent='اشتراک با موفقیت از کیف پول پرداخت و فعال شد.';
+  if(window.DigiYarMembershipAccess&&typeof window.DigiYarMembershipAccess.refresh==='function')await window.DigiYarMembershipAccess.refresh();
+  await loadWalletBalance();
+ }catch(_){if(paymentNote)paymentNote.textContent='پرداخت از کیف پول انجام نشد. وضعیت حساب و اتصال سرور را بررسی کنید.'}
+ finally{walletCheckoutButton.disabled=false;walletCheckoutButton.textContent='پرداخت اشتراک از کیف پول'}
+});
+if(cardTransferPanel)cardTransferPanel.addEventListener('click',function(event){
+ var button=event.target.closest('[data-card-transfer-purpose]');if(!button)return;
+ cardTransferPurpose=button.getAttribute('data-card-transfer-purpose');
+ cardTransferPanel.querySelectorAll('[data-card-transfer-purpose]').forEach(function(item){item.setAttribute('aria-pressed',String(item===button))});
+ if(topupAmountWrap)topupAmountWrap.hidden=cardTransferPurpose!=='wallet_topup';
+ if(topupAmount)topupAmount.required=cardTransferPurpose==='wallet_topup';
+ if(cardTransferSubmit)cardTransferSubmit.textContent=cardTransferPurpose==='wallet_topup'?'ثبت درخواست شارژ کیف پول':'ثبت درخواست بررسی انتقال';
+});
+if(cardTransferForm)cardTransferForm.addEventListener('submit',async function(event){
+ event.preventDefault();
+ if(!CONFIG.paymentMethods.cardTransfer)return;
+ if(cardTransferPurpose==='subscription'&&(!selectedPlan||selectedPlan==='base'||typeof selectedMonths!=='number'))return;
+ var transferredAt=new Date(transferDate&&transferDate.value||'');
+ if(!Number.isFinite(transferredAt.getTime())){if(paymentNote)paymentNote.textContent='تاریخ و ساعت انتقال را درست وارد کنید.';return}
+ var amount=cardTransferPurpose==='wallet_topup'?Number(topupAmount&&topupAmount.value):null;
+ if(cardTransferPurpose==='wallet_topup'&&(!Number.isSafeInteger(amount)||amount<10000||amount>1000000000)){if(paymentNote)paymentNote.textContent='مبلغ شارژ باید بین ۱۰ هزار تا یک میلیارد تومان باشد.';return}
+ if(cardTransferSubmit){cardTransferSubmit.disabled=true;cardTransferSubmit.textContent='در حال ثبت درخواست…'}
+ try{
+  var token=await getMembershipAccessToken();if(!token)throw new Error('authentication_required');
+  var key=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'dy-transfer-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+  var body={requestType:cardTransferPurpose,amountToman:amount,planId:cardTransferPurpose==='subscription'?selectedPlan:null,months:cardTransferPurpose==='subscription'?selectedMonths:null,bankTrackingCode:String(transferReference.value||'').trim(),payerName:String(transferPayer.value||'').trim(),transferredAt:transferredAt.toISOString(),note:String(transferNote&&transferNote.value||'').slice(0,500)};
+  var response=await fetch(API_BASE+'/api/billing/card-transfer',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'Idempotency-Key':key},body:JSON.stringify(body)});
+  var result=await response.json().catch(function(){return{}});
+  if(!response.ok||!result.success)throw new Error(result.error||'transfer_request_failed');
+  if(paymentNote)paymentNote.textContent='درخواست با موفقیت ثبت شد و در انتظار بررسی دستی است. تا تأیید مدیر، موجودی یا اشتراک تغییر نمی‌کند.';
+  cardTransferForm.reset();cardTransferPurpose='subscription';
+  if(topupAmountWrap)topupAmountWrap.hidden=true;
+  cardTransferPanel.querySelectorAll('[data-card-transfer-purpose]').forEach(function(item){item.setAttribute('aria-pressed',String(item.getAttribute('data-card-transfer-purpose')==='subscription'))});
+ }catch(_){if(paymentNote)paymentNote.textContent='ثبت درخواست انتقال انجام نشد. اطلاعات واردشده و اتصال حساب را بررسی کنید.'}
+ finally{if(cardTransferSubmit){cardTransferSubmit.disabled=false;cardTransferSubmit.textContent=cardTransferPurpose==='wallet_topup'?'ثبت درخواست شارژ کیف پول':'ثبت درخواست بررسی انتقال'}}
+});
 if(checkoutButton)checkoutButton.addEventListener('click',async function(){
  if(!CONFIG.paymentEnabled){if(paymentNote)paymentNote.textContent='پرداخت و فعال‌سازی اشتراک تا تکمیل احراز هویت و اتصال امن سرور غیرفعال است.';return;}
  if(!selectedPlan||selectedPlan==='base'||!selectedMonths||typeof selectedMonths!=='number')return;
