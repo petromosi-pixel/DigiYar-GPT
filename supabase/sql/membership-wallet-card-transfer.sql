@@ -281,8 +281,8 @@ begin
   if v_request.request_type<>p_request_type or v_request.amount_toman<>v_expected
      or v_request.bank_tracking_code<>trim(p_bank_tracking_code)
      or v_request.payer_name<>trim(p_payer_name) or v_request.transferred_at<>p_transferred_at
-     or v_request.plan_id is distinct from case when p_request_type='subscription' then p_plan_id end
-     or v_request.months is distinct from case when p_request_type='subscription' then p_months::smallint end then
+     or coalesce(v_request.plan_id,'')<>coalesce(p_plan_id,'')
+     or coalesce(v_request.months,0)<>coalesce(p_months::smallint,0) then
     raise exception 'idempotency_key_reused_with_different_request' using errcode='22023';
   end if;
   return jsonb_build_object('request_id',v_request.id,'status',v_request.status,
