@@ -49,7 +49,7 @@ create table if not exists public.manual_payment_requests (
   months smallint check (months in (1,3,6,9,12)),
   monthly_price_toman bigint,
   discount_percent smallint,
-  amount_toman bigint not null check (amount_toman between 10000 and 10000000000),
+  amount_toman bigint not null check (amount_toman between 1 and 10000000000),
   idempotency_key text not null,
   bank_tracking_code text not null check (char_length(trim(bank_tracking_code)) between 4 and 100),
   payer_name text not null check (char_length(trim(payer_name)) between 2 and 120),
@@ -108,6 +108,11 @@ create index if not exists billing_admin_events_target_idx
   on public.billing_admin_events(target_type,target_id,created_at desc);
 
 -- Existing subscription source constraint is expanded for manual transfer and wallet purchases.
+alter table public.membership_payment_orders
+  drop constraint if exists membership_payment_orders_discount_percent_check;
+alter table public.membership_payment_orders
+  add constraint membership_payment_orders_discount_percent_check
+  check (discount_percent between 0 and 90);
 alter table public.user_subscriptions
   drop constraint if exists user_subscriptions_source_check;
 alter table public.user_subscriptions
@@ -466,12 +471,15 @@ alter table public.billing_admin_events enable row level security;
 
 revoke all on public.membership_plan_pricing,public.membership_discount_rules,
   public.wallet_accounts,public.wallet_ledger_entries,public.manual_payment_requests,
-  public.wallet_subscription_orders,public.billing_admin_events from public,anon,authenticated;
+  public.wallet_subscription_orders,public.billing_admin_events from public,anon,authenticated,service_role;
+revoke all on public.user_subscriptions from anon,authenticated,service_role;
+revoke all on public.membership_payment_orders,public.membership_payment_events from anon,authenticated,service_role;
 grant usage on schema public to service_role;
-grant select,insert,update,delete on public.membership_plan_pricing,
-  public.membership_discount_rules,public.wallet_accounts,public.manual_payment_requests,
-  public.wallet_subscription_orders,public.billing_admin_events to service_role;
-grant select,insert on public.wallet_ledger_entries to service_role;
+-- Direct REST reads only where the server needs them. Mutations go through audited RPCs.
+grant select on public.membership_plan_pricing,public.membership_discount_rules,
+  public.manual_payment_requests,public.user_subscriptions to service_role;
+grant select,update on public.membership_payment_orders to service_role;
+grant select,insert on public.membership_payment_events to service_role;
 
 revoke all on function public.create_membership_payment_order(uuid,text,integer,integer,bigint,bigint,text) from public,anon,authenticated;
 revoke all on function public.prevent_wallet_ledger_mutation() from public,anon,authenticated;
