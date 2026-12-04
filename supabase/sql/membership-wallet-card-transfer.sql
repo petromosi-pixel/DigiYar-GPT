@@ -47,7 +47,7 @@ create table if not exists public.manual_payment_requests (
   months smallint check (months in (1,3,6,9,12)),
   monthly_price_toman bigint,
   discount_percent smallint,
-  amount_toman bigint not null check (amount_toman between 1 and 10000000000),
+  amount_toman bigint not null check (amount_toman between 1 and 1000000000000),
   idempotency_key text not null,
   bank_tracking_code text not null check (char_length(trim(bank_tracking_code)) between 4 and 100),
   payer_name text not null check (char_length(trim(payer_name)) between 2 and 120),
