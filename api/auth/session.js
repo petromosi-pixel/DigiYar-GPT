@@ -183,7 +183,7 @@ module.exports = async function cookieSessionHandler(req, res) {
 
     if (action === 'recover') {
       const email = String(body.email || '').trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) return send(res, 400, { error: 'invalid_email' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: 'invalid_email' });
       const redirect = origin + '/?auth=recovery';
       const upstream = await supabaseRequest(config.base, config.apiKey,
         '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirect),
