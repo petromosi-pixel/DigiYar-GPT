@@ -2,13 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const wallet = require('../api/billing/wallet.js');
-const cardTransfer = require('../api/billing/card-transfer.js');
-const walletCheckout = require('../api/billing/wallet/checkout.js');
-const pricingAdmin = require('../api/admin/billing/pricing.js');
-const reviewAdmin = require('../api/admin/billing/review.js');
-const instructions = require('../api/billing/payment-instructions.js');
-const publicPricing = require('../api/billing/pricing.js');
+const billingApi = require('../api/_lib/billing-handlers.js');
 const membershipCheckout = require('../api/membership/checkout.js');
 
 const envKeys = [
@@ -36,14 +30,14 @@ function responseRecorder() {
     send(value){this.body=value;return this;}
   };
 }
-function req(method='GET', body={}, email=user.email) {
+function req(method='GET', body={}, email=user.email, url='/api/billing/wallet') {
   return { method, body, headers:{
     cookie:'__Host-dy_access=preview-token',
     host:'digi-yar-core-preview123-digi-yar.vercel.app',
     origin:'https://digi-yar-core-preview123-digi-yar.vercel.app',
     'sec-fetch-site':'same-origin',
     'idempotency-key':'idempotency-key-1234567890'
-  }, __email:email };
+  }, __email:email, url };
 }
 async function withEnv(fetchImpl, fn, overrides={}) {
   const before = Object.fromEntries(envKeys.map(key=>[key,process.env[key]]));
@@ -74,7 +68,7 @@ test('wallet summary returns only the authenticated user wallet and recent ledge
     assert.equal(JSON.parse(options.body).p_user_id,user.id);
     return {ok:true,json:async()=>({balance_toman:76500,entries:[{amount_toman:76500}]})};
   },async()=>{
-    const res=responseRecorder(); await wallet(req(),res);
+    const res=responseRecorder(); await billingApi(req(),res);
     assert.equal(res.statusCode,200); assert.equal(res.body.balanceToman,76500);
     assert.equal(res.body.entries.length,1); assert.match(res.headers['cache-control'],/no-store/);
   });
@@ -90,7 +84,7 @@ test('card top-up request uses the verified user and awaits manual review', asyn
     return {ok:true,json:async()=>({request_id:'req-1',status:'pending_review',amount_toman:250000,request_type:'wallet_topup'})};
   },async()=>{
     const res=responseRecorder();
-    await cardTransfer(req('POST',{requestType:'wallet_topup',amountToman:250000,bankTrackingCode:'TRX123456',payerName:'Test User',transferredAt:'2026-12-04T10:00:00Z'}),res);
+    await billingApi(req('POST',{requestType:'wallet_topup',amountToman:250000,bankTrackingCode:'TRX123456',payerName:'Test User',transferredAt:'2026-12-04T10:00:00Z'},user.email,'/api/billing/card-transfer'),res);
     assert.equal(res.statusCode,202); assert.equal(res.body.status,'pending_review');
   });
 });
@@ -104,7 +98,7 @@ test('direct card-transfer subscription ignores client amount and snapshots serv
     return {ok:true,json:async()=>({request_id:'req-2',status:'pending_review',amount_toman:500000,request_type:'subscription'})};
   },async()=>{
     const res=responseRecorder();
-    await cardTransfer(req('POST',{requestType:'subscription',planId:'professional',months:3,amountToman:1,bankTrackingCode:'TRX654321',payerName:'Test User',transferredAt:'2026-12-04T10:00:00Z'}),res);
+    await billingApi(req('POST',{requestType:'subscription',planId:'professional',months:3,amountToman:1,bankTrackingCode:'TRX654321',payerName:'Test User',transferredAt:'2026-12-04T10:00:00Z'},user.email,'/api/billing/card-transfer'),res);
     assert.equal(res.statusCode,202); assert.equal(res.body.amountToman,500000);
   });
 });
@@ -123,7 +117,7 @@ test('wallet checkout ignores client amount and reports insufficient funds witho
     return {ok:true,json:async()=>({paid:false,insufficient_funds:true,amount_toman:900000,balance_toman:200000})};
   },async()=>{
     const res=responseRecorder();
-    await walletCheckout(req('POST',{planId:'commercial',months:6,amountToman:1}),res);
+    await billingApi(req('POST',{planId:'commercial',months:6,amountToman:1},user.email,'/api/billing/wallet/checkout'),res);
     assert.equal(calls,2); assert.equal(res.statusCode,402);
     assert.equal(res.body.insufficientFunds,true); assert.equal(res.body.balanceToman,200000);
   });
@@ -131,7 +125,7 @@ test('wallet checkout ignores client amount and reports insufficient funds witho
 
 test('pricing admin rejects non-admin users before touching billing data', async()=>{
   await withEnv(authFetch(user),async()=>{
-    const res=responseRecorder(); await pricingAdmin(req('GET',{},user.email),res);
+    const res=responseRecorder(); await billingApi(req('GET',{},user.email,'/api/billing/admin/pricing'),res);
     assert.equal(res.statusCode,403); assert.equal(res.body.error,'admin_access_required');
   });
 });
@@ -146,7 +140,7 @@ test('pricing admin writes database pricing only for the allowlisted admin', asy
     return {ok:true,json:async()=>({updated:true})};
   },async()=>{
     const res=responseRecorder();
-    await pricingAdmin(req('POST',{planId:'professional',monthlyPriceToman:230000,discountRules:{'1':0,'3':8,'6':15,'9':21,'12':28}},admin.email),res);
+    await billingApi(req('POST',{planId:'professional',monthlyPriceToman:230000,discountRules:{'1':0,'3':8,'6':15,'9':21,'12':28}},admin.email,'/api/billing/admin/pricing'),res);
     assert.equal(res.statusCode,200); assert.equal(res.body.success,true);
   });
 });
@@ -160,14 +154,14 @@ test('admin review is tied to verified admin identity and calls the approval RPC
     return {ok:true,json:async()=>({reviewed:true,approved:true})};
   },async()=>{
     const res=responseRecorder();
-    await reviewAdmin(req('POST',{requestId:'33333333-3333-4333-8333-333333333333',approve:true},admin.email),res);
+    await billingApi(req('POST',{requestId:'33333333-3333-4333-8333-333333333333',approve:true},admin.email,'/api/billing/admin/review'),res);
     assert.equal(res.statusCode,200); assert.equal(res.body.success,true);
   });
 });
 
 test('payment instructions are served only after authentication and require a valid 16-digit destination card', async()=>{
   await withEnv(authFetch(user),async()=>{
-    const res=responseRecorder(); await instructions(req(),res);
+    const res=responseRecorder(); await billingApi(req('GET',{},user.email,'/api/billing/payment-instructions'),res);
     assert.equal(res.statusCode,200); assert.equal(res.body.available,true);
     assert.equal(res.body.instructions.cardNumber,'1234567812345678');
   });
@@ -179,7 +173,7 @@ test('public pricing endpoint returns only configured public price data', async(
     if(String(url).includes('/membership_discount_rules?')) return {ok:true,json:async()=>[1,3,6,9,12].map(months=>({months,discount_percent:0}))};
     throw new Error('unexpected_fetch:'+url);
   },async()=>{
-    const res=responseRecorder(); await publicPricing({method:'GET',headers:{}},res);
+    const res=responseRecorder(); await billingApi({method:'GET',headers:{},url:'/api/billing/pricing'},res);
     assert.equal(res.statusCode,200); assert.equal(res.body.configured,true);
     assert.equal(res.body.plans.length,2); assert.equal(res.body.discounts.length,5);
   });
