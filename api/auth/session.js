@@ -117,11 +117,11 @@ module.exports = async function cookieSessionHandler(req, res) {
 
   if (origin && !isAllowedOrigin(origin)) return send(res, 403, { error: 'origin_not_allowed' });
   if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
-  if (req.method === 'POST') {
-    if (!origin || !isAllowedOrigin(origin)) return send(res, 403, { error: 'same_origin_required' });
-    if (String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'cross-site') {
-      return send(res, 403, { error: 'cross_site_request_rejected' });
-    }
+  if (String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'cross-site') {
+    return send(res, 403, { error: 'cross_site_request_rejected' });
+  }
+  if (req.method === 'POST' && (!origin || !isAllowedOrigin(origin))) {
+    return send(res, 403, { error: 'same_origin_required' });
   }
   if (req.method === 'GET' && action !== 'status') return send(res, 405, { error: 'method_not_allowed' });
 
