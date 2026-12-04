@@ -64,7 +64,9 @@ test('database enforces idempotency, server-calculated amounts, service-only RPC
 
 test('checkout derives price on the server and requires a verified Supabase user',()=>{
  assert.match(checkout,/getAuthenticatedUser\(req\)/);
- assert.match(checkout,/calculateMembershipPrice/);
+ assert.match(checkout,/calculateDatabasePrice/);
+ assert.match(checkout,/membership_plan_pricing/);
+ assert.match(checkout,/membership_discount_rules/);
  assert.match(checkout,/create_membership_payment_order/);
  assert.match(checkout,/idempotency-key/);
  assert.doesNotMatch(checkout,/body\.amount|body\.price|amountToman\s*=/);
