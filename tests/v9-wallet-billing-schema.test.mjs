@@ -10,10 +10,10 @@ test('billing schema creates isolated wallet, immutable ledger and manual transf
     'wallet_ledger_entries','manual_payment_requests','wallet_subscription_orders',
     'billing_admin_events'
   ]) assert.match(sql, new RegExp('create table if not exists public\\.' + table));
-  assert.match(sql, /unique\\(source_type,source_id\\)/);
-  assert.match(sql, /unique\\(user_id,idempotency_key\\)/);
+  assert.match(sql, /unique\(source_type,source_id\)/);
+  assert.match(sql, /unique\(user_id,idempotency_key\)/);
   assert.match(sql, /wallet_ledger_is_append_only/);
-  assert.match(sql, /before update or delete on public\\.wallet_ledger_entries/i);
+  assert.match(sql, /before update or delete on public\.wallet_ledger_entries/i);
   assert.match(sql, /manual_payment_requests_tracking_code_active_uidx/);
 });
 
@@ -24,7 +24,7 @@ test('manual transfer submission snapshots server pricing and never auto-approve
   assert.match(sql, /status text not null default 'pending_review'/);
   assert.match(sql, /p_transferred_at < now\(\)-interval '90 days'/);
   const fn = sql.slice(sql.indexOf('create or replace function public.billing_create_manual_transfer_request'), sql.indexOf('create or replace function public.billing_create_wallet_subscription_order'));
-  assert.doesNotMatch(fn, /insert into public\\.user_subscriptions/i);
+  assert.doesNotMatch(fn, /insert into public\.user_subscriptions/i);
   assert.doesNotMatch(fn, /wallet_accounts set balance_toman/i);
 });
 
@@ -40,7 +40,7 @@ test('wallet subscription payment locks the order and wallet and debits atomical
 
 test('manual review is server-only, idempotent and credits or activates only after approval', () => {
   const fn = sql.slice(sql.indexOf('create or replace function public.billing_review_manual_transfer'), sql.indexOf('-- Replace the legacy hard-coded'));
-  assert.match(fn, /perform public.billing_require_service_role\(\)/);
+  assert.match(fn, /perform public\.billing_require_service_role\(\)/);
   assert.match(fn, /for update/i);
   assert.match(fn, /status<>'pending_review'/);
   assert.match(fn, /case when p_approve then 'approved' else 'rejected' end/);
