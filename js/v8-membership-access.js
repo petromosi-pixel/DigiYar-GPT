@@ -54,6 +54,6 @@ if(root.document&&typeof root.document.addEventListener==='function'){
  root.document.addEventListener('click',guardEvent,true);
  root.document.addEventListener('submit',guardEvent,true);
 }
-root.addEventListener('digiyar:auth-state-changed',function(){refresh()});
+if(typeof root.addEventListener==='function')root.addEventListener('digiyar:auth-state-changed',function(){refresh()});
 root.DigiYarMembershipAccess=Object.freeze({refresh:refresh,getState:getState,canAccess:canAccess,requireFeature:requireFeature});
 })(window);
