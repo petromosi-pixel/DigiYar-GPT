@@ -58,10 +58,12 @@ test('active professional and commercial subscriptions receive only their define
  const commercial=entitlements.resolveEntitlements({plan_id:'commercial',status:'active',starts_at:'2026-11-01T00:00:00Z',ends_at:'2026-12-01T00:00:00Z'},now);
  assert.equal(entitlements.canAccess(commercial,'price_stock_alerts'),true);
 });
-test('API authorization is server-side and fails closed when Supabase is not configured',()=>{
+test('API authorization is server-side through the shared cookie/Bearer auth layer and fails closed when Supabase is not configured',()=>{
  const api=readFileSync(new URL('../api/membership/access.js',import.meta.url),'utf8');
- assert.match(api,/auth\/v1\/user/);
- assert.match(api,/SUPABASE_SERVICE_ROLE_KEY/);
+ const shared=readFileSync(new URL('../api/_lib/membership-http.js',import.meta.url),'utf8');
+ assert.match(api,/getAuthenticatedUser\(req\)/);
+ assert.match(shared,/auth\/v1\/user/);
+ assert.match(shared,/SUPABASE_SERVICE_ROLE_KEY/);
  assert.match(api,/membership_backend_unavailable/);
  assert.doesNotMatch(api,/localStorage|user_metadata|paymentEnabled:true/);
 });
