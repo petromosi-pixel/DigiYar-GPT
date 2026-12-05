@@ -64,12 +64,22 @@ async function paymentInstructions(req, res) {
   if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Max-Age', '86400'); return res.status(204).end(); }
   if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed' });
   try {
-    await getAuthenticatedUser(req);
+    const context = await getAuthenticatedUser(req, process.env, { requireServiceKey: false });
     const cardHolder = String(process.env.DIGIYAR_CARD_HOLDER || '').trim();
     const bankName = String(process.env.DIGIYAR_BANK_NAME || '').trim();
     const cardNumber = String(process.env.DIGIYAR_CARD_NUMBER || '').replace(/\s+/g, '');
     const configured = !!(cardHolder && bankName && /^\d{16}$/.test(cardNumber));
-    return send(res, 200, { available: configured,
+    let pricingReady = false;
+    if (context.serviceKey) {
+      try {
+        const [plans, discounts] = await Promise.all([
+          supabaseGet(context.supabaseUrl, context.serviceKey, 'membership_plan_pricing', 'select=plan_id,enabled&enabled=eq.true'),
+          supabaseGet(context.supabaseUrl, context.serviceKey, 'membership_discount_rules', 'select=months')
+        ]);
+        pricingReady = Array.isArray(plans) && plans.length === 2 && Array.isArray(discounts) && discounts.length === 5;
+      } catch (_) {}
+    }
+    return send(res, 200, { available: configured, submissionEnabled: configured && pricingReady,
       instructions: configured ? { cardHolder, bankName, cardNumber } : null,
       message: configured ? null : 'card_transfer_not_configured' });
   } catch (error) {
