@@ -146,8 +146,10 @@ async function adminPricing(req, res) {
   if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Max-Age', '86400'); return res.status(204).end(); }
   if (!['GET', 'POST'].includes(req.method)) return send(res, 405, { error: 'method_not_allowed' });
   try {
-    const context = await getAuthenticatedUser(req), admin = checkBillingAdmin(context.user);
+    const context = await getAuthenticatedUser(req, process.env, { requireServiceKey: false });
+    const admin = checkBillingAdmin(context.user);
     if (!admin.ok) return send(res, admin.status, { error: admin.error });
+    if (!context.serviceKey) return send(res, 503, { error: 'billing_backend_unavailable' });
     if (req.method === 'GET') {
       const [plans, discounts] = await Promise.all([
         supabaseGet(context.supabaseUrl, context.serviceKey, 'membership_plan_pricing', 'select=plan_id,monthly_price_toman,enabled,updated_at&order=plan_id.asc'),
@@ -187,14 +189,16 @@ async function adminReview(req, res) {
       return send(res, 200, { requests, history });
     }
     const body = req.body && typeof req.body === 'object' ? req.body : {}, requestId = String(body.requestId || '');
+    const adminNote = String(body.adminNote || '').trim().slice(0, 1000);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) || typeof body.approve !== 'boolean') return send(res, 400, { error: 'invalid_review_request' });
+    if (!body.approve && !adminNote) return send(res, 400, { error: 'rejection_reason_required' });
     const result = await supabaseRpc(context.supabaseUrl, context.serviceKey, 'billing_review_manual_transfer', {
-      p_request_id: requestId, p_admin_user_id: context.user.id, p_approve: body.approve, p_admin_note: String(body.adminNote || '').slice(0, 1000)
+      p_request_id: requestId, p_admin_user_id: context.user.id, p_approve: body.approve, p_admin_note: adminNote
     });
     return send(res, 200, { success: true, result });
   } catch (error) {
     const status = Number(error && error.status) || 502;
-    return send(res, status, { error: status === 401 ? String(error.message || 'invalid_session') : 'billing_review_failed' });
+    return send(res, status, { error: status === 401 ? String(error.message || 'invalid_session') : status === 503 ? 'billing_backend_unavailable' : 'billing_review_failed' });
   }
 }
 
