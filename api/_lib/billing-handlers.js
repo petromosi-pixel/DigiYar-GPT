@@ -177,8 +177,10 @@ async function adminReview(req, res) {
   if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Max-Age', '86400'); return res.status(204).end(); }
   if (!['GET', 'POST'].includes(req.method)) return send(res, 405, { error: 'method_not_allowed' });
   try {
-    const context = await getAuthenticatedUser(req), admin = checkBillingAdmin(context.user);
+    const context = await getAuthenticatedUser(req, process.env, { requireServiceKey: false });
+    const admin = checkBillingAdmin(context.user);
     if (!admin.ok) return send(res, admin.status, { error: admin.error });
+    if (!context.serviceKey) return send(res, 503, { error: 'billing_backend_unavailable' });
     if (req.method === 'GET') {
       const [requests, history] = await Promise.all([
         supabaseGet(context.supabaseUrl, context.serviceKey, 'manual_payment_requests',
