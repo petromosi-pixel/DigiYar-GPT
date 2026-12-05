@@ -64,12 +64,22 @@ async function paymentInstructions(req, res) {
   if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Max-Age', '86400'); return res.status(204).end(); }
   if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed' });
   try {
-    await getAuthenticatedUser(req);
+    const context = await getAuthenticatedUser(req, process.env, { requireServiceKey: false });
     const cardHolder = String(process.env.DIGIYAR_CARD_HOLDER || '').trim();
     const bankName = String(process.env.DIGIYAR_BANK_NAME || '').trim();
     const cardNumber = String(process.env.DIGIYAR_CARD_NUMBER || '').replace(/\s+/g, '');
     const configured = !!(cardHolder && bankName && /^\d{16}$/.test(cardNumber));
-    return send(res, 200, { available: configured,
+    let pricingReady = false;
+    if (context.serviceKey) {
+      try {
+        const [plans, discounts] = await Promise.all([
+          supabaseGet(context.supabaseUrl, context.serviceKey, 'membership_plan_pricing', 'select=plan_id,enabled&enabled=eq.true'),
+          supabaseGet(context.supabaseUrl, context.serviceKey, 'membership_discount_rules', 'select=months')
+        ]);
+        pricingReady = Array.isArray(plans) && plans.length === 2 && Array.isArray(discounts) && discounts.length === 5;
+      } catch (_) {}
+    }
+    return send(res, 200, { available: configured, submissionEnabled: configured && pricingReady,
       instructions: configured ? { cardHolder, bankName, cardNumber } : null,
       message: configured ? null : 'card_transfer_not_configured' });
   } catch (error) {
@@ -136,8 +146,10 @@ async function adminPricing(req, res) {
   if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Max-Age', '86400'); return res.status(204).end(); }
   if (!['GET', 'POST'].includes(req.method)) return send(res, 405, { error: 'method_not_allowed' });
   try {
-    const context = await getAuthenticatedUser(req), admin = checkBillingAdmin(context.user);
+    const context = await getAuthenticatedUser(req, process.env, { requireServiceKey: false });
+    const admin = checkBillingAdmin(context.user);
     if (!admin.ok) return send(res, admin.status, { error: admin.error });
+    if (!context.serviceKey) return send(res, 503, { error: 'billing_backend_unavailable' });
     if (req.method === 'GET') {
       const [plans, discounts] = await Promise.all([
         supabaseGet(context.supabaseUrl, context.serviceKey, 'membership_plan_pricing', 'select=plan_id,monthly_price_toman,enabled,updated_at&order=plan_id.asc'),
@@ -165,22 +177,30 @@ async function adminReview(req, res) {
   if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Max-Age', '86400'); return res.status(204).end(); }
   if (!['GET', 'POST'].includes(req.method)) return send(res, 405, { error: 'method_not_allowed' });
   try {
-    const context = await getAuthenticatedUser(req), admin = checkBillingAdmin(context.user);
+    const context = await getAuthenticatedUser(req, process.env, { requireServiceKey: false });
+    const admin = checkBillingAdmin(context.user);
     if (!admin.ok) return send(res, admin.status, { error: admin.error });
+    if (!context.serviceKey) return send(res, 503, { error: 'billing_backend_unavailable' });
     if (req.method === 'GET') {
-      const requests = await supabaseGet(context.supabaseUrl, context.serviceKey, 'manual_payment_requests',
-        'select=id,user_id,request_type,plan_id,months,amount_toman,bank_tracking_code,payer_name,transferred_at,user_note,status,created_at&status=eq.pending_review&order=created_at.asc&limit=100');
-      return send(res, 200, { requests });
+      const [requests, history] = await Promise.all([
+        supabaseGet(context.supabaseUrl, context.serviceKey, 'manual_payment_requests',
+          'select=id,user_id,request_type,plan_id,months,amount_toman,bank_tracking_code,payer_name,transferred_at,user_note,status,admin_note,reviewed_by,reviewed_at,created_at&status=eq.pending_review&order=created_at.asc&limit=100'),
+        supabaseGet(context.supabaseUrl, context.serviceKey, 'billing_admin_events',
+          'select=id,admin_user_id,event_type,target_type,target_id,details,created_at&order=created_at.desc&limit=100')
+      ]);
+      return send(res, 200, { requests, history });
     }
     const body = req.body && typeof req.body === 'object' ? req.body : {}, requestId = String(body.requestId || '');
+    const adminNote = String(body.adminNote || '').trim().slice(0, 1000);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) || typeof body.approve !== 'boolean') return send(res, 400, { error: 'invalid_review_request' });
+    if (!body.approve && !adminNote) return send(res, 400, { error: 'rejection_reason_required' });
     const result = await supabaseRpc(context.supabaseUrl, context.serviceKey, 'billing_review_manual_transfer', {
-      p_request_id: requestId, p_admin_user_id: context.user.id, p_approve: body.approve, p_admin_note: String(body.adminNote || '').slice(0, 1000)
+      p_request_id: requestId, p_admin_user_id: context.user.id, p_approve: body.approve, p_admin_note: adminNote
     });
     return send(res, 200, { success: true, result });
   } catch (error) {
     const status = Number(error && error.status) || 502;
-    return send(res, status, { error: status === 401 ? String(error.message || 'invalid_session') : 'billing_review_failed' });
+    return send(res, status, { error: status === 401 ? String(error.message || 'invalid_session') : status === 503 ? 'billing_backend_unavailable' : 'billing_review_failed' });
   }
 }
 

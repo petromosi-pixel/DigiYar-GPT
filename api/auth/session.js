@@ -49,6 +49,10 @@ function writeSessionCookies(res, session) {
   ]);
 }
 
+function clearAccessCookie(res) {
+  res.setHeader('Set-Cookie', [serializeCookie(ACCESS_COOKIE, '', 0)]);
+}
+
 function clearSessionCookies(res) {
   res.setHeader('Set-Cookie', [
     serializeCookie(ACCESS_COOKIE, '', 0),
@@ -139,7 +143,7 @@ module.exports = async function cookieSessionHandler(req, res) {
       const verified = await verifyAccessToken(config.base, config.apiKey, accessToken);
       if (!verified.ok) {
         if (verified.status === 401) {
-          clearSessionCookies(res);
+          clearAccessCookie(res);
           return send(res, 200, { signedIn: false, user: null });
         }
         return send(res, 502, { error: 'auth_service_unavailable' });
@@ -175,6 +179,39 @@ module.exports = async function cookieSessionHandler(req, res) {
         return send(res, 502, { error: 'auth_session_validation_failed' });
       }
       return send(res, 200, { success: true, signedIn: true, user: verified.user });
+    }
+
+    if (action === 'recover') {
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: 'invalid_email' });
+      const redirect = origin + '/?auth=recovery';
+      const upstream = await supabaseRequest(config.base, config.apiKey,
+        '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirect),
+        { method: 'POST', body: { email } });
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        const code = upstreamError(data);
+        return send(res, upstream.status === 429 ? 429 : (upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502), { error: code });
+      }
+      return send(res, 200, { success: true });
+    }
+
+    if (action === 'update-password') {
+      const password = String(body.password || '');
+      if (password.length < 8 || password.length > 72) return send(res, 400, { error: 'weak_password' });
+      if (!accessToken) return send(res, 401, { error: 'authentication_required' });
+      const verified = await verifyAccessToken(config.base, config.apiKey, accessToken);
+      if (!verified.ok) return send(res, verified.status === 401 ? 401 : 502, { error: 'invalid_or_unverified_session' });
+      const upstream = await supabaseRequest(config.base, config.apiKey, '/auth/v1/user', {
+        method: 'PUT', accessToken, body: { password }
+      });
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        const code = upstreamError(data);
+        return send(res, upstream.status === 429 ? 429 : (upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502), { error: code });
+      }
+      clearSessionCookies(res);
+      return send(res, 200, { success: true, signedIn: false });
     }
 
     if (action === 'establish') {

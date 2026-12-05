@@ -83,11 +83,11 @@ test('comparison rows are rendered from the shared catalog, not duplicated HTML 
 });
 
 
-test('paid tier prices and duration discounts come only from the live pricing API',()=>{
+test('live pricing API overrides clearly marked catalog display prices',()=>{
  assert.match(js,/loadDynamicPricing/);
  assert.ok(js.includes('/api/billing/pricing'));
  assert.ok(js.includes('CONFIG.pricingReady'));
- assert.match(js,/قیمت آزمایشی مبنای پرداخت نیست/);
+ assert.match(js,/غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی/);
  assert.doesNotMatch(js,/199000|499000/);
 });
 
@@ -98,4 +98,26 @@ test('membership UI exposes wallet checkout and manual card-transfer submission 
  assert.ok(js.includes('/api/billing/wallet/checkout'));
  assert.ok(js.includes('/api/billing/card-transfer'));
  assert.match(js,/در انتظار بررسی دستی/);
+});
+
+test('membership and billing browser requests use same-origin HttpOnly cookies, not bearer tokens',()=>{
+ assert.match(js,/getState\(\)\.signedIn===true/);
+ assert.match(js,/credentials:'same-origin'/);
+ assert.doesNotMatch(js,/Authorization:\s*['"]Bearer/);
+ assert.doesNotMatch(js,/getAccessToken\(\)/);
+});
+
+test('display-only catalog prices and durations remain visible when live pricing is unavailable, without enabling payment',()=>{
+ assert.match(js,/Catalog prices are display-only/);
+ assert.match(js,/CATALOG\.discounts/);
+ assert.match(js,/غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی/);
+ assert.match(js,/paymentTrigger\.textContent='انتخاب روش پرداخت'/);
+});
+test('card transfer instructions can be shown to an authenticated user without service-role access, but submission stays disabled until pricing is configured',()=>{
+ const shared=readFileSync(new URL('../api/_lib/membership-http.js',import.meta.url),'utf8');
+ const billing=readFileSync(new URL('../api/_lib/billing-handlers.js',import.meta.url),'utf8');
+ assert.match(shared,/options\.requireServiceKey !== false/);
+ assert.match(billing,/requireServiceKey: false/);
+ assert.match(billing,/submissionEnabled: configured && pricingReady/);
+ assert.match(js,/if\(cardTransferForm\)cardTransferForm\.hidden=!data\.submissionEnabled/);
 });

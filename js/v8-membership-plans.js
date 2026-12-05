@@ -5,7 +5,7 @@ var CATALOG=window.DigiYarMembershipCatalog;
 if(!CATALOG)throw new Error('membership_catalog_not_loaded');
 var API_BASE=/vercel\.app$/i.test(window.location.hostname)?window.location.origin:'https://digi-yar-core.vercel.app';
 var CONFIG={version:'2.3.0',pricingStatus:'unconfigured',pricingReady:false,paymentEnabled:false,paymentMethods:{wallet:false,cardTransfer:false,zarinpal:false},discounts:{},durations:[],plans:JSON.parse(JSON.stringify(CATALOG.plans))};
-CONFIG.plans.professional.monthlyPrice=0;CONFIG.plans.commercial.monthlyPrice=0;
+/* Catalog prices are display-only until the live database is configured. */
 var root=document.getElementById('v8MembershipPlans'),page=document.getElementById('dyMembershipPage');if(!root||!page)return;
 var fmt=new Intl.NumberFormat('fa-IR'),selectedPlan=null,selectedMonths=null;
 var durationToggle=root.querySelector('#v8MembershipDurationToggle'),durationPanel=root.querySelector('#v8MembershipDurations'),durationWrap=root.querySelector('#v8MembershipDurationWrap');
@@ -36,13 +36,14 @@ function setPaymentReady(ready,amount){if(!paymentTrigger)return;paymentTrigger.
 function setDurationOptions(){
  if(!durationPanel)return;
  if(selectedPlan==='base'){durationPanel.innerHTML='<button type="button" data-membership-duration="lifetime" aria-pressed="false">بدون محدودیت زمانی</button>';if(durationHint)durationHint.textContent='سطح پایه رایگان است و نیازی به تمدید دوره‌ای ندارد.'}
- else if(!CONFIG.pricingReady){durationPanel.innerHTML='<p>گزینه‌های مدت پس از دریافت قیمت معتبر نمایش داده می‌شوند.</p>';if(durationHint)durationHint.textContent='در انتظار تنظیم قیمت‌های رسمی.'}
+ else if(!CONFIG.pricingReady){durationPanel.innerHTML=Object.keys(CATALOG.discounts).map(function(months){return '<button type="button" data-membership-duration="'+months+'" aria-pressed="false">'+fmt.format(Number(months))+' ماه'+(CATALOG.discounts[months]?' · '+fmt.format(CATALOG.discounts[months])+'٪ تخفیف':'')+'</button>'}).join('');if(durationHint)durationHint.textContent='مبالغ این بخش صرفاً نمایشی و غیرقابل پرداخت‌اند؛ قیمت قطعی پس از اتصال سامانه اعلام می‌شود.'}
  else{durationPanel.innerHTML=CONFIG.durations.map(function(item){return '<button type="button" data-membership-duration="'+item.months+'" aria-pressed="false">'+fmt.format(item.months)+' ماه'+(item.discount?' · '+fmt.format(item.discount)+'٪ تخفیف':'')+'</button>'}).join('');if(durationHint)durationHint.textContent='مدت موردنظر را انتخاب کنید تا هزینهٔ نهایی بر اساس قیمت روز محاسبه شود.'}
 }
 function updateCost(){
+ if(costValue)costValue.hidden=false;
  if(!selectedPlan){setPaymentReady(false);costValue.textContent='ابتدا سطح اشتراک را انتخاب کنید';costDetail.textContent='مبلغ نهایی پس از انتخاب سطح و مدت اشتراک نمایش داده می‌شود.';return}
  if(selectedPlan==='base'){setPaymentReady(false);costValue.textContent='رایگان';costDetail.textContent='سطح پایه بدون محدودیت زمانی است.';return}
- if(!CONFIG.pricingReady){setPaymentReady(false);costValue.textContent='قیمت‌گذاری در حال تنظیم است';costDetail.textContent='قیمت نهایی پس از ثبت تنظیمات معتبر مدیر نمایش داده می‌شود؛ قیمت آزمایشی مبنای پرداخت نیست.';return}
+ if(!CONFIG.pricingReady){if(!selectedMonths){setPaymentReady(false);costValue.textContent='مدت اشتراک را انتخاب کنید';costDetail.textContent='مبالغ نمایشی‌اند و امکان پرداخت ندارند.';return}var demoMonths=Number(selectedMonths),demoDiscount=Number(CATALOG.discounts[demoMonths]||0),demoOriginal=Number(CATALOG.plans[selectedPlan].monthlyPrice)*demoMonths,demoTotal=Math.round(demoOriginal*(1-demoDiscount/100));setPaymentReady(false);if(paymentTrigger){paymentTrigger.hidden=false;paymentTrigger.textContent='انتخاب روش پرداخت';}costValue.textContent=money(demoTotal)+' (نمایشی)';costDetail.textContent=fmt.format(demoMonths)+' ماه · '+(demoDiscount?fmt.format(demoDiscount)+'٪ تخفیف · ':'بدون تخفیف · ')+'مبلغ پایه '+money(demoOriginal)+' · غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی';return}
  if(!selectedMonths){setPaymentReady(false);costValue.textContent='مدت اشتراک را انتخاب کنید';costDetail.textContent='پس از انتخاب مدت، مبلغ نهایی با تخفیف همان دوره محاسبه می‌شود.';return}
  var plan=CONFIG.plans[selectedPlan],duration=CONFIG.durations.find(function(x){return x.months===selectedMonths});if(!duration){setPaymentReady(false);return}var original=plan.monthlyPrice*duration.months,total=Math.round(original*(1-duration.discount/100));
  costValue.textContent=money(total);setPaymentReady(total>0,money(total));costDetail.textContent=fmt.format(duration.months)+' ماه · '+(duration.discount?fmt.format(duration.discount)+'٪ تخفیف · ':'بدون تخفیف · ')+'مبلغ پایه '+money(original);
@@ -80,20 +81,14 @@ if(paymentPanel)paymentPanel.addEventListener('click',function(event){
   loadWalletBalance();
  }else if(method==='card-transfer'){
   if(cardTransferPanel)cardTransferPanel.hidden=false;
-  if(paymentNote)paymentNote.textContent=CONFIG.paymentMethods.cardTransfer?'پس از انتقال وجه، درخواست برای بررسی دستی ثبت می‌شود؛ اشتراک یا موجودی خودکار فعال نمی‌شود.':'اطلاعات کارت مقصد هنوز در تنظیمات سرور ثبت نشده است.';
+  if(paymentNote)paymentNote.textContent='مشخصات مقصد برای بررسی نمایش داده می‌شود؛ تا فعال‌شدن ثبت امن درخواست، وجهی انتقال ندهید.';
   loadCardTransferInstructions();
  }else if(paymentNote){paymentNote.textContent='این روش پرداخت هنوز به سرویس پذیرنده متصل نشده است.';}
 });
 async function getMembershipAccessToken(){
- var direct=window.DigiYarAuth;
- if(direct&&typeof direct.getAccessToken==='function'){var token=await direct.getAccessToken();if(token)return token;}
- var clients=[window.DigiYarSupabaseClient,window.supabaseClient,window.supabase];
- for(var i=0;i<clients.length;i++){
-  var client=clients[i];if(!client||!client.auth||typeof client.auth.getSession!=='function')continue;
-  var result=await client.auth.getSession(),session=result&&result.data&&result.data.session;
-  if(session&&session.access_token)return session.access_token;
- }
- return null;
+ var auth=window.DigiYarAuth;
+ if(!auth||typeof auth.getState!=='function')return false;
+ try{if(typeof auth.refresh==='function')await auth.refresh();return auth.getState().signedIn===true}catch(_){return false}
 }
 async function loadDynamicPricing(){
  try{
@@ -122,7 +117,7 @@ async function loadWalletBalance(){
  try{
   var token=await getMembershipAccessToken();
   if(!token){walletBalance.textContent='برای مشاهده و استفاده از کیف پول ابتدا وارد حساب کاربری شوید.';if(walletCheckoutButton)walletCheckoutButton.hidden=true;return}
-  var response=await fetch(API_BASE+'/api/billing/wallet',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+  var response=await fetch(API_BASE+'/api/billing/wallet',{method:'GET',cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
   var data=await response.json().catch(function(){return{}});
   if(!response.ok)throw new Error(data.error||'wallet_unavailable');
   walletBalance.textContent='موجودی کیف پول: '+money(Number(data.balanceToman||0));
@@ -131,15 +126,15 @@ async function loadWalletBalance(){
 }
 async function loadCardTransferInstructions(){
  if(!cardInstructions)return;
- if(!CONFIG.paymentMethods.cardTransfer){cardInstructions.textContent='اطلاعات کارت مقصد هنوز در تنظیمات سرور ثبت نشده است.';if(cardTransferForm)cardTransferForm.hidden=true;return}
  try{
   var token=await getMembershipAccessToken();
   if(!token){cardInstructions.textContent='برای دریافت اطلاعات کارت مقصد و ثبت انتقال، ابتدا وارد حساب کاربری شوید.';if(cardTransferForm)cardTransferForm.hidden=true;return}
-  var response=await fetch(API_BASE+'/api/billing/payment-instructions',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+  var response=await fetch(API_BASE+'/api/billing/payment-instructions',{method:'GET',cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
   var data=await response.json().catch(function(){return{}});
   if(!response.ok||!data.available||!data.instructions)throw new Error('card_transfer_not_configured');
   cardInstructions.textContent='بانک: '+data.instructions.bankName+' · به نام: '+data.instructions.cardHolder+' · شماره کارت: '+data.instructions.cardNumber;
-  if(cardTransferForm)cardTransferForm.hidden=false;
+  if(cardTransferForm)cardTransferForm.hidden=!data.submissionEnabled;
+  if(!data.submissionEnabled)cardInstructions.textContent+=' · ثبت درخواست هنوز فعال نیست؛ فعلاً وجهی انتقال ندهید.';
  }catch(_){cardInstructions.textContent='اطلاعات کارت مقصد در دسترس نیست. تا زمان تکمیل تنظیمات، انتقال وجه انجام ندهید.';if(cardTransferForm)cardTransferForm.hidden=true}
 }
 if(walletCheckoutButton)walletCheckoutButton.addEventListener('click',async function(){
@@ -148,7 +143,7 @@ if(walletCheckoutButton)walletCheckoutButton.addEventListener('click',async func
  try{
   var token=await getMembershipAccessToken();if(!token)throw new Error('authentication_required');
   var key=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'dy-wallet-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-  var response=await fetch(API_BASE+'/api/billing/wallet/checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
+  var response=await fetch(API_BASE+'/api/billing/wallet/checkout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
   var result=await response.json().catch(function(){return{}});
   if(response.status===402&&result.insufficientFunds){if(paymentNote)paymentNote.textContent='موجودی کافی نیست. هزینه: '+money(result.amountToman)+' · موجودی: '+money(result.balanceToman)+'. کیف پول را شارژ کنید.';return}
   if(!response.ok||!result.success)throw new Error(result.error||'wallet_checkout_failed');
@@ -179,7 +174,7 @@ if(cardTransferForm)cardTransferForm.addEventListener('submit',async function(ev
   var token=await getMembershipAccessToken();if(!token)throw new Error('authentication_required');
   var key=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'dy-transfer-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   var body={requestType:cardTransferPurpose,amountToman:amount,planId:cardTransferPurpose==='subscription'?selectedPlan:null,months:cardTransferPurpose==='subscription'?selectedMonths:null,bankTrackingCode:String(transferReference.value||'').trim(),payerName:String(transferPayer.value||'').trim(),transferredAt:transferredAt.toISOString(),note:String(transferNote&&transferNote.value||'').slice(0,500)};
-  var response=await fetch(API_BASE+'/api/billing/card-transfer',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'Idempotency-Key':key},body:JSON.stringify(body)});
+  var response=await fetch(API_BASE+'/api/billing/card-transfer',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify(body)});
   var result=await response.json().catch(function(){return{}});
   if(!response.ok||!result.success)throw new Error(result.error||'transfer_request_failed');
   if(paymentNote)paymentNote.textContent='درخواست با موفقیت ثبت شد و در انتظار بررسی دستی است. تا تأیید مدیر، موجودی یا اشتراک تغییر نمی‌کند.';
@@ -197,7 +192,7 @@ if(checkoutButton)checkoutButton.addEventListener('click',async function(){
   var token=await getMembershipAccessToken();
   if(!token){if(paymentNote)paymentNote.textContent='برای پرداخت باید ابتدا وارد حساب کاربری تأییدشده شوی. اتصال ورود و احراز هویت هنوز در این نسخه فعال نشده است.';return;}
   var key=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'dy-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-  var response=await fetch(API_BASE+'/api/membership/checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
+  var response=await fetch(API_BASE+'/api/membership/checkout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({planId:selectedPlan,months:selectedMonths})});
   var result=await response.json().catch(function(){return{}});
   if(!response.ok||!result.checkoutUrl)throw new Error(result.error||'checkout_failed');
   var url=new URL(result.checkoutUrl);
