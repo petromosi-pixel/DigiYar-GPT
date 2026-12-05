@@ -83,11 +83,11 @@ test('comparison rows are rendered from the shared catalog, not duplicated HTML 
 });
 
 
-test('paid tier prices and duration discounts come only from the live pricing API',()=>{
+test('live pricing API overrides clearly marked catalog display prices',()=>{
  assert.match(js,/loadDynamicPricing/);
  assert.ok(js.includes('/api/billing/pricing'));
  assert.ok(js.includes('CONFIG.pricingReady'));
- assert.match(js,/قیمت آزمایشی مبنای پرداخت نیست/);
+ assert.match(js,/غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی/);
  assert.doesNotMatch(js,/199000|499000/);
 });
 
