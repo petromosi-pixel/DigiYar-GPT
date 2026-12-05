@@ -109,15 +109,15 @@ test('membership and billing browser requests use same-origin HttpOnly cookies, 
 
 test('display-only catalog prices and durations remain visible when live pricing is unavailable, without enabling payment',()=>{
  assert.match(js,/Catalog prices are display-only/);
- assert.match(js,/CATALOG\\.discounts/);
+ assert.match(js,/CATALOG\.discounts/);
  assert.match(js,/غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی/);
- assert.match(js,/paymentTrigger\\.textContent='انتخاب روش پرداخت'/);
+ assert.match(js,/paymentTrigger\.textContent='انتخاب روش پرداخت'/);
 });
 test('card transfer instructions can be shown to an authenticated user without service-role access, but submission stays disabled until pricing is configured',()=>{
  const shared=readFileSync(new URL('../api/_lib/membership-http.js',import.meta.url),'utf8');
  const billing=readFileSync(new URL('../api/_lib/billing-handlers.js',import.meta.url),'utf8');
- assert.match(shared,/options\\.requireServiceKey !== false/);
+ assert.match(shared,/options\.requireServiceKey !== false/);
  assert.match(billing,/requireServiceKey: false/);
  assert.match(billing,/submissionEnabled: configured && pricingReady/);
- assert.match(js,/if\\(cardTransferForm\\)cardTransferForm\\.hidden=!data\\.submissionEnabled/);
+ assert.match(js,/if\(cardTransferForm\)cardTransferForm\.hidden=!data\.submissionEnabled/);
 });
