@@ -163,6 +163,39 @@ test('admin review GET returns pending requests and real audit events to allowli
   });
 });
 
+test('billing admin denies non-admin identity before requiring privileged backend key', async()=>{
+  await withEnv(async(url)=>{
+    if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>user};
+    throw new Error('unexpected_fetch:'+url);
+  },async()=>{
+    const res=responseRecorder();
+    await billingApi(req('GET',{},user.email,'/api/billing/admin/review'),res);
+    assert.equal(res.statusCode,403);
+    assert.equal(res.body.error,'admin_access_required');
+  },{SUPABASE_SERVICE_ROLE_KEY:''});
+});
+
+test('billing admin reports missing service key only after authenticating the allowlisted admin', async()=>{
+  await withEnv(async(url)=>{
+    if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>admin};
+    throw new Error('unexpected_fetch:'+url);
+  },async()=>{
+    const res=responseRecorder();
+    await billingApi(req('GET',{},admin.email,'/api/billing/admin/review'),res);
+    assert.equal(res.statusCode,503);
+    assert.equal(res.body.error,'billing_backend_unavailable');
+  },{SUPABASE_SERVICE_ROLE_KEY:''});
+});
+
+test('billing admin requires a reason before rejecting a payment request', async()=>{
+  await withEnv(authFetch(admin),async()=>{
+    const res=responseRecorder();
+    await billingApi(req('POST',{requestId:'33333333-3333-4333-8333-333333333333',approve:false},admin.email,'/api/billing/admin/review'),res);
+    assert.equal(res.statusCode,400);
+    assert.equal(res.body.error,'rejection_reason_required');
+  });
+});
+
 test('admin review is tied to verified admin identity and calls the approval RPC', async()=>{
   await withEnv(async(url,options)=>{
     if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>admin};
