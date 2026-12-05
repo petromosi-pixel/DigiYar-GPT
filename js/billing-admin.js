@@ -36,7 +36,7 @@ async function load(){
   var response=await fetch('/api/billing/admin/review',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
   var data=await response.json().catch(function(){return{}});
   if(response.status===403)throw new Error('admin_forbidden');
-  if(response.status===503)throw new Error('admin_service_unavailable');
+  if(response.status===503)throw new Error(data.error||'admin_service_unavailable');
   if(!response.ok)throw new Error(data.error||'admin_load_failed');
   content.hidden=false;setNotice('دسترسی مدیریتی تأیید شد. داده‌ها از سرور دریافت شده‌اند.','success');
   $('connectionState').textContent='متصل';
@@ -44,7 +44,7 @@ async function load(){
   renderHistory(Array.isArray(data.history)?data.history:[]);
  }catch(error){
   content.hidden=true;
-  var messages={auth_unavailable:'سامانه نشست بارگذاری نشده است. صفحه را دوباره باز کنید.',login_required:'ابتدا در نسخه Preview دیجی‌یار وارد حساب مدیریتی شوید، سپس این صفحه را باز کنید.',admin_forbidden:'این حساب در فهرست مدیران مجاز نیست؛ دسترسی رد شد.',admin_service_unavailable:'سرویس مدیریتی یا کلید امن سرور آماده نیست. هیچ تغییری اعمال نشده است.'};
+  var messages={auth_unavailable:'سامانه نشست بارگذاری نشده است. صفحه را دوباره باز کنید.',login_required:'ابتدا در نسخه Preview دیجی‌یار وارد حساب مدیریتی شوید، سپس این صفحه را باز کنید.',admin_forbidden:'این حساب در فهرست مدیران مجاز نیست؛ دسترسی رد شد.',admin_service_unavailable:'سرویس مدیریتی یا کلید امن سرور آماده نیست. هیچ تغییری اعمال نشده است.',billing_backend_unavailable:'نشست و مجوز مدیر تأیید شد، اما کلید امن اتصال سرور به Supabase در Preview تنظیم نشده است.'};
   setNotice(messages[error.message]||'دریافت اطلاعات مدیریتی ناموفق بود. اتصال و تنظیمات امن سرور را بررسی کنید.','error');
  }finally{busy=false;refreshButton.disabled=false;refreshButton.textContent='به‌روزرسانی'}
 }
