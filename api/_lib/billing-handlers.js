@@ -178,9 +178,13 @@ async function adminReview(req, res) {
     const context = await getAuthenticatedUser(req), admin = checkBillingAdmin(context.user);
     if (!admin.ok) return send(res, admin.status, { error: admin.error });
     if (req.method === 'GET') {
-      const requests = await supabaseGet(context.supabaseUrl, context.serviceKey, 'manual_payment_requests',
-        'select=id,user_id,request_type,plan_id,months,amount_toman,bank_tracking_code,payer_name,transferred_at,user_note,status,created_at&status=eq.pending_review&order=created_at.asc&limit=100');
-      return send(res, 200, { requests });
+      const [requests, history] = await Promise.all([
+        supabaseGet(context.supabaseUrl, context.serviceKey, 'manual_payment_requests',
+          'select=id,user_id,request_type,plan_id,months,amount_toman,bank_tracking_code,payer_name,transferred_at,user_note,status,admin_note,reviewed_by,reviewed_at,created_at&status=eq.pending_review&order=created_at.asc&limit=100'),
+        supabaseGet(context.supabaseUrl, context.serviceKey, 'billing_admin_events',
+          'select=id,admin_user_id,event_type,target_type,target_id,details,created_at&order=created_at.desc&limit=100')
+      ]);
+      return send(res, 200, { requests, history });
     }
     const body = req.body && typeof req.body === 'object' ? req.body : {}, requestId = String(body.requestId || '');
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) || typeof body.approve !== 'boolean') return send(res, 400, { error: 'invalid_review_request' });
