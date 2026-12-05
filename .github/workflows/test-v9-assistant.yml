@@ -8,6 +8,9 @@ on:
     paths:
       - 'js/v9-hooshyar-assistant.js'
       - 'js/v9-auth.js'
+      - 'js/billing-admin.js'
+      - 'billing-admin.html'
+      - 'css/billing-admin.css'
       - 'api/auth/[action].js'
       - 'api/auth/session.js'
       - 'api/_lib/membership-http.js'
@@ -56,5 +59,7 @@ jobs:
         run: npm run test:v9:assistant
       - name: Run V9 email auth contract
         run: npm run test:v9:auth
+      - name: Check billing admin browser script syntax
+        run: node --check js/billing-admin.js
       - name: Run membership and cookie-session integration contract
         run: npm run test:v8:membership
