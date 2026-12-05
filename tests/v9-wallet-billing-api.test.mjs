@@ -145,6 +145,24 @@ test('pricing admin writes database pricing only for the allowlisted admin', asy
   });
 });
 
+test('admin review GET returns pending requests and real audit events to allowlisted admins only', async()=>{
+  await withEnv(async(url)=>{
+    const value=String(url);
+    if(value.endsWith('/auth/v1/user')) return {ok:true,json:async()=>admin};
+    if(value.includes('/rest/v1/manual_payment_requests?')) return {ok:true,json:async()=>[{id:'pending-1',status:'pending_review'}]};
+    if(value.includes('/rest/v1/billing_admin_events?')) return {ok:true,json:async()=>[{id:'event-1',event_type:'manual_transfer_rejected'}]};
+    throw new Error('unexpected_fetch:'+value);
+  },async()=>{
+    const res=responseRecorder();
+    await billingApi(req('GET',{},admin.email,'/api/billing/admin/review'),res);
+    assert.equal(res.statusCode,200);
+    assert.equal(res.body.requests.length,1);
+    assert.equal(res.body.history.length,1);
+    assert.equal(res.body.history[0].event_type,'manual_transfer_rejected');
+    assert.match(res.headers['cache-control'],/no-store/);
+  });
+});
+
 test('admin review is tied to verified admin identity and calls the approval RPC', async()=>{
   await withEnv(async(url,options)=>{
     if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>admin};
