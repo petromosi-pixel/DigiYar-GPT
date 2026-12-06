@@ -73,7 +73,7 @@ async function handler(req,res) {
  let context, accessToken='';
  try{
   context=await getAuthenticatedUser(req,process.env,{requireServiceKey:false});
-  const bearer=clean(req.headers.authorization).match(/^Bearer\\s+(.+)$/i);
+  const bearer=clean(req.headers.authorization).match(/^Bearer\s+(.+)$/i);
   accessToken=bearer?bearer[1].trim():readCookie(req.headers.cookie,'__Host-dy_access');
   if(!accessToken)return send(res,401,{error:'authentication_required'});
  }catch(error){
