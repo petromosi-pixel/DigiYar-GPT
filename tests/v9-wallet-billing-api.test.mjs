@@ -179,7 +179,7 @@ test('billing admin denies non-admin identity before requiring privileged backen
 });
 
 test('billing admin proxy no longer requires a Vercel service-role key because the Edge Function owns privileged access', async()=>{
-  await withEnv(async(url)=>{
+  await withEnv(async(url,options)=>{
     if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>admin};
     assert.equal(String(url),'https://sample.supabase.co/functions/v1/digiyar-billing-admin/review');
     assert.equal(options.headers.Authorization,'Bearer preview-token');
