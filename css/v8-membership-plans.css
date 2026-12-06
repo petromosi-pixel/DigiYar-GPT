@@ -107,3 +107,45 @@ body.v6-dark .v8-membership-payment-option[aria-pressed=true]{background:rgba(35
 .v8-billing-form input,.v8-billing-form textarea{width:100%;min-width:0;border:1px solid var(--dy-border,#d8dce3);border-radius:10px;padding:10px;background:var(--dy-surface,#fff);color:inherit;font:inherit}
 .v8-billing-form textarea{resize:vertical}
 .v8-billing-method-panel [hidden]{display:none!important}
+
+/* V9 visible search quota and complete membership pricing overview */
+.v8-membership-quota{display:grid;gap:8px;margin:10px 0 14px;padding:13px;border:1px solid rgba(43,143,211,.3);border-radius:13px;background:linear-gradient(120deg,rgba(43,143,211,.09),rgba(22,166,126,.07));text-align:right}
+.v8-membership-quota>strong,.v8-membership-quota-head strong{font-size:12px;font-weight:900}
+.v8-membership-quota p{margin:0;color:var(--dy-muted,#718096);font-size:10px;line-height:1.8}
+.v8-membership-quota-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.v8-membership-quota-head span{font-size:9px;color:#17875f;font-weight:800}
+.v8-membership-quota-meters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v8-membership-quota-meters>div{display:grid;gap:5px;font-size:10px;font-weight:800}
+.v8-membership-quota-meters i{height:7px;overflow:hidden;border-radius:20px;background:rgba(120,140,165,.2)}
+.v8-membership-quota-meters b{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#20a77a,#3a9edb)}
+.v8-membership-quota.is-unlimited{border-color:rgba(28,163,111,.35);background:rgba(28,163,111,.08)}
+.v8-membership-pricing-overview{display:grid;gap:10px;margin:12px 0 16px}
+.v8-membership-pricing-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.v8-membership-pricing-heading strong{font-size:13px;font-weight:950}
+.v8-membership-pricing-heading span{padding:4px 8px;border-radius:20px;background:rgba(199,139,36,.12);color:#94630c;font-size:9px;font-weight:850}
+.v8-membership-price-base{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid rgba(28,163,111,.3);border-radius:11px;background:rgba(28,163,111,.07)}
+.v8-membership-price-base strong{font-size:11px}.v8-membership-price-base span{font-size:9px;color:var(--dy-muted,#718096)}
+.v8-membership-price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.v8-membership-price-card{min-width:0;overflow:hidden;border:1px solid var(--dy-border,#e3e9f2);border-radius:12px;background:var(--dy-surface,#fff)}
+.v8-membership-price-card header{display:grid;gap:3px;padding:10px;background:var(--dy-control,#f5f7fb)}
+.v8-membership-price-card header strong{font-size:12px;font-weight:950}.v8-membership-price-card header span{font-size:10px;color:var(--dy-muted,#718096)}
+.v8-membership-price-card.is-professional{border-top:3px solid #398ed2}.v8-membership-price-card.is-commercial{border-top:3px solid #20a58d}
+.v8-membership-price-rows{display:grid;padding:3px 9px}
+.v8-membership-price-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--dy-border,#edf0f5)}
+.v8-membership-price-row:last-child{border-bottom:0}
+.v8-membership-price-period{font-size:10px;font-weight:900}
+.v8-membership-price-values{display:flex;justify-content:flex-end;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.v8-membership-price-values s{font-size:8px;color:var(--dy-muted,#8994a4)}
+.v8-membership-price-values strong{font-size:10px;font-weight:950;color:var(--dy-text,#24334c)}
+.v8-membership-price-discount{grid-column:1/-1;color:#14865f;font-size:9px;font-weight:850}
+.v8-membership-pricing-note{margin:0;padding:9px 11px;border-radius:9px;background:rgba(198,139,38,.09);color:var(--dy-muted,#718096);font-size:9px;line-height:1.8;text-align:center}
+.dy-quota-popup .dy-membership-popup-icon{font-size:24px}
+.dy-quota-popup-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin:3px 0}
+.dy-quota-popup-stats span{display:grid;gap:4px;padding:9px 6px;border:1px solid rgba(255,255,255,.17);border-radius:10px;background:rgba(255,255,255,.08);font-size:10px;color:#d9edf7}
+.dy-quota-popup-stats b{font-size:12px;color:#fff}
+body.v6-dark .v8-membership-price-card{background:var(--dy-surface,#182437)}
+body.v6-dark .v8-membership-price-card header{background:#202c3e}
+body.v6-dark .v8-membership-price-values strong{color:#e7edf7}
+body.v6-dark .v8-membership-pricing-heading span{color:#ffe0a0}
+@media(max-width:420px){.v8-membership-price-grid{grid-template-columns:1fr}.v8-membership-quota-meters{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.dy-quota-popup .dy-membership-popup{animation:none}}
