@@ -1,4 +1,5 @@
 'use strict';
+const { getAuthenticatedUser, readCookie } = require('../_lib/membership-http');
 /*
  * DigiYar authorized comparison-feed gateway.
  * This is DigiYar's partner contract, NOT an undocumented vendor API.
@@ -66,8 +67,35 @@ async function handler(req,res) {
  let body={};try{body=req.body&&typeof req.body==='object'?req.body:JSON.parse(req.body||'{}');}catch(_){return send(res,400,{error:'invalid_json'});}
  const query=clean(body.query);if(!query||query.length>180)return send(res,400,{error:'query_required_or_too_long'});
  if(typeof fetch!=='function')return send(res,503,{error:'feed_gateway_unavailable'});
+
+ // Every Hooshyar search consumes quota before local or partner results are returned.
+ // The Edge Function validates the user JWT and uses the service-role key only inside Supabase.
+ let context, accessToken='';
+ try{
+  context=await getAuthenticatedUser(req,process.env,{requireServiceKey:false});
+  const bearer=clean(req.headers.authorization).match(/^Bearer\\s+(.+)$/i);
+  accessToken=bearer?bearer[1].trim():readCookie(req.headers.cookie,'__Host-dy_access');
+  if(!accessToken)return send(res,401,{error:'authentication_required'});
+ }catch(error){
+  const status=Number(error&&error.status)||502;
+  return send(res,status,{error:status===401?clean(error.message)||'authentication_required':status===403?clean(error.message)||'same_origin_required':'quota_backend_unavailable'});
+ }
+ let quotaResponse,quotaPayload;
+ try{
+  quotaResponse=await fetch(context.supabaseUrl+'/functions/v1/digiyar-search-quota/consume',{
+   method:'POST',
+   headers:{apikey:context.anonKey,Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
+   body:'{}',
+   signal:AbortSignal.timeout(15000)
+  });
+  quotaPayload=await quotaResponse.json().catch(()=>({}));
+ }catch(_){return send(res,503,{error:'quota_backend_unavailable'});}
+ if(quotaResponse.status===429||quotaPayload.allowed===false)return send(res,429,{error:'search_quota_exceeded',quota:quotaPayload.quota||null});
+ if(!quotaResponse.ok||quotaPayload.allowed!==true)return send(res,quotaResponse.status===401?401:503,{error:quotaPayload.error||'quota_backend_unavailable'});
+ const quota=quotaPayload.quota||null;
+
  const feeds=await Promise.all(Object.keys(STORES).map(id=>readFeed(id,query,process.env,fetch)));
  const products=feeds.flatMap(feed=>feed.products);
- return send(res,200,{ok:true,query,products,sources:feeds.map(feed=>({id:feed.storeId,configured:feed.configured,count:feed.products.length,error:feed.error||null})),comparisonReady:products.length>=2&&new Set(products.map(item=>item.retailerId)).size>=2});
+ return send(res,200,{ok:true,query,quota,products,sources:feeds.map(feed=>({id:feed.storeId,configured:feed.configured,count:feed.products.length,error:feed.error||null})),comparisonReady:products.length>=2&&new Set(products.map(item=>item.retailerId)).size>=2});
 }
 module.exports=handler;module.exports._test={normalizeProduct,feedConfig,readFeed,STORES};
