@@ -111,7 +111,7 @@ test('display-only catalog prices and durations remain visible when live pricing
  assert.match(js,/Catalog prices are display-only/);
  assert.match(js,/CATALOG\.discounts/);
  assert.match(js,/غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی/);
- assert.match(js,/paymentTrigger\.textContent='انتخاب روش پرداخت'/);
+ assert.match(js,/paymentTrigger\.textContent='مبلغ '\+money\(demoTotal\)\+' \(نمایشی\)'/);
 });
 test('card transfer instructions can be shown to an authenticated user without service-role access, but submission stays disabled until pricing is configured',()=>{
  const shared=readFileSync(new URL('../api/_lib/membership-http.js',import.meta.url),'utf8');
