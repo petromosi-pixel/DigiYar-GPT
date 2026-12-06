@@ -15,15 +15,11 @@ test('membership entry is above price hunter in hamburger menu',()=>{
  assert.ok(entry>=0&&price>entry);
  assert.match(menu,/key==='membership'[\s\S]*?DigiYarMembershipOpen/);
 });
-test('results promotion listens to actual Hooshyar and product producer events',()=>{
- assert.match(js,/digiyar:hooshyar-results-ready/);
+test('unified quota popup listens to the V9 assistant quota event and has no separate results promotion',()=>{
  assert.match(js,/digiyar:v9-assistant-results/);
- assert.match(js,/digiyar:v7-product-results-ready/);
- assert.match(js,/digiyar:v7-product-results/);
- assert.match(js,/hasResultData\(detail\)/);
- assert.match(js,/schedulePromo\(document\.body\)/);
- assert.match(js,/setTimeout\(function\(\)\{if\(lastTarget&&lastTarget\.isConnected\)showPromo\(\)\},3000\)/);
- assert.match(js,/setTimeout\(closePromo,10000\)/);
+ assert.match(js,/detail&&detail\.quota/);
+ assert.doesNotMatch(js,/digiyar:hooshyar-results-ready|digiyar:v7-product-results-ready|digiyar:v7-product-results|hasResultData|schedulePromo|showPromo/);
+ assert.match(js,/setTimeout\(closePromo,11000\)/);
  assert.match(js,/data-membership-popup-close/);
  assert.match(js,/data-open-membership/);
 });
