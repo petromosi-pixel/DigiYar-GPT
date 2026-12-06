@@ -7,6 +7,12 @@ on:
     branches: [main]
     paths:
       - 'js/v9-hooshyar-assistant.js'
+      - 'js/v8-hooshyar-input.js'
+      - 'api/comparison/products.js'
+      - 'tests/v8-comparison-api.test.mjs'
+      - 'tests/v9-search-quota.test.mjs'
+      - 'supabase/sql/membership-search-quota.sql'
+      - 'supabase/functions/digiyar-search-quota/**'
       - 'js/v9-auth.js'
       - 'js/billing-admin.js'
       - 'billing-admin.html'
@@ -57,6 +63,8 @@ jobs:
           node-version: 22
       - name: Run central assistant contract
         run: npm run test:v9:assistant
+      - name: Run V9 search quota contract
+        run: npm run test:v9:quota
       - name: Run V9 email auth contract
         run: npm run test:v9:auth
       - name: Check billing admin browser script syntax
