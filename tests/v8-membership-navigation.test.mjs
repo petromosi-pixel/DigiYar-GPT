@@ -35,3 +35,18 @@ test('live pricing is required and payment stays disabled until server configura
  assert.ok(js.includes('/api/billing/pricing'));
  assert.doesNotMatch(js,/199000|499000/);
 });
+
+test('quota popup rises from behind the bottom navigation and exits in reverse after ten seconds',()=>{
+ assert.match(css,/\.v8-bottom-nav\{position:fixed;z-index:10000/);
+ assert.match(css,/\.dy-membership-popup-backdrop\{[^}]*z-index:9998/);
+ assert.match(css,/dyQuotaPopupRise/);
+ assert.match(css,/dyQuotaPopupSink/);
+ assert.match(js,/setTimeout\(dismissQuotaPopup,10000\)/);
+ assert.match(js,/popup\.classList\.add\('is-leaving'\)/);
+});
+test('quota popup content follows the active subscription plan',()=>{
+ assert.match(js,/quota\.planId\|\|detail\.planId\|\|'base'/);
+ assert.match(js,/plan==='commercial'\?'commercial':plan==='professional'\?'professional':'base'/);
+ assert.match(js,/حساب تجاری شما فعال است/);
+ assert.match(js,/امکانات تجاری دیجی‌یار/);
+});
