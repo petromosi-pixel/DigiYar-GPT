@@ -96,6 +96,6 @@ async function handler(req,res) {
 
  const feeds=await Promise.all(Object.keys(STORES).map(id=>readFeed(id,query,process.env,fetch)));
  const products=feeds.flatMap(feed=>feed.products);
- return send(res,200,{ok:true,query,quota,products,sources:feeds.map(feed=>({id:feed.storeId,configured:feed.configured,count:feed.products.length,error:feed.error||null})),comparisonReady:products.length>=2&&new Set(products.map(item=>item.retailerId)).size>=2});
+ return send(res,200,{ok:true,allowed:true,query,quota,products,sources:feeds.map(feed=>({id:feed.storeId,configured:feed.configured,count:feed.products.length,error:feed.error||null})),comparisonReady:products.length>=2&&new Set(products.map(item=>item.retailerId)).size>=2});
 }
 module.exports=handler;module.exports._test={normalizeProduct,feedConfig,readFeed,STORES};
