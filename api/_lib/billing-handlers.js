@@ -220,3 +220,7 @@ module.exports = async function billingApi(req, res) {
   if (!handler) return send(res, 404, { error: 'billing_route_not_found' });
   return handler(req, res);
 };
+
+// Explicit Vercel filesystem routes use these handlers directly.
+module.exports.adminPricing = adminPricing;
+module.exports.adminReview = adminReview;
