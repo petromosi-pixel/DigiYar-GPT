@@ -122,21 +122,25 @@ test('card transfer instructions can be shown to an authenticated user without s
  assert.match(js,/if\(cardTransferForm\)cardTransferForm\.hidden=!data\.submissionEnabled/);
 });
 
-test('upgrade page has a persistent quota panel and full visible price/discount overview',()=>{
+test('membership page keeps quota usage visible without a separate discount preview',()=>{
  assert.match(html,/id="v8MembershipQuotaSummary"/);
- assert.match(html,/id="v8MembershipPricingOverview"/);
+ assert.doesNotMatch(html,/v8MembershipPricingOverview/);
  assert.match(js,/function renderQuotaSummary\(quota,allowed\)/);
- assert.match(js,/function renderPricingOverview\(\)/);
- assert.match(js,/CATALOG\.discounts/);
- assert.match(js,/CONFIG\.pricingReady\?CONFIG\.discounts:CATALOG\.discounts/);
+ assert.doesNotMatch(js,/renderPricingOverview|CATALOG\.discounts/);
  assert.match(js,/سهمیه جست‌وجوی پایه/);
- assert.match(js,/قیمت و تخفیف همهٔ دوره‌ها/);
- assert.match(js,/غیرقابل پرداخت/);
+ assert.match(css,/v8-membership-quota-meters/);
 });
-test('each Hooshyar quota response opens a usage popup and does not trigger a duplicate generic promotion',()=>{
+test('each Hooshyar quota response opens one unified usage and upgrade popup',()=>{
+ assert.match(js,/function quotaPopupMarkup\(detail\)/);
  assert.match(js,/function showQuotaPopup\(detail\)/);
- assert.match(js,/renderQuotaSummary\(detail\.quota,detail\.quotaAllowed\);showQuotaPopup\(detail\)/);
- assert.match(js,/lastQuotaPopupAt<12000/);
+ assert.match(js,/renderQuotaSummary\(detail\.quota,detail\.quotaAllowed\);\s*showQuotaPopup\(detail\)/);
+ assert.match(js,/dailyRemaining/);
+ assert.match(js,/monthlyRemaining/);
+ assert.match(js,/dy-quota-popup-plans/);
+ assert.match(js,/حرفه‌ای/);
+ assert.match(js,/تجاری/);
+ assert.doesNotMatch(js,/function showPromo|function schedulePromo|lastQuotaPopupAt<12000/);
  assert.match(js,/data-membership-popup-close/);
  assert.match(css,/dy-quota-popup-stats/);
+ assert.match(css,/dy-quota-popup-upgrade/);
 });
