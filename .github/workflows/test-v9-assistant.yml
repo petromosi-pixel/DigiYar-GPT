@@ -2,7 +2,7 @@ name: Hooshyar V9 assistant contract
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, v9-cookie-auth-phase3]
   push:
     branches: [main]
     paths:
