@@ -2,7 +2,7 @@
    The authenticated quota gateway runs before local/partner results are produced. */
 (function(root){
 'use strict';
-var VERSION='9.2.0-hooshyar-headless.3';
+var VERSION='9.2.0-hooshyar-headless.5';
 var state={query:'',normalizedQuery:'',concepts:[],task:'idle',stores:[],products:[],quotaAllowed:null,quota:null,quotaError:null,updatedAt:null};
 function clean(v){return String(v==null?'':v).replace(/\s+/g,' ').trim();}
 function norm(v){return clean(v).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[‌\u200c]/g,' ').toLowerCase();}
