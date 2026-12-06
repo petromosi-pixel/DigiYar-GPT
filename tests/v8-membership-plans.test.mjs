@@ -137,6 +137,7 @@ test('each Hooshyar quota response opens one unified usage and upgrade popup',()
  assert.match(js,/dailyRemaining/);
  assert.match(js,/monthlyRemaining/);
  assert.match(js,/dy-quota-popup-plans/);
+ assert.match(js,/مشاهده و ارتقای حساب کاربری/);
  assert.match(js,/حرفه‌ای/);
  assert.match(js,/تجاری/);
  assert.doesNotMatch(js,/function showPromo|function schedulePromo|lastQuotaPopupAt<12000/);
