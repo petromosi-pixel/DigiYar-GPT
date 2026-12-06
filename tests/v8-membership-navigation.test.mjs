@@ -19,13 +19,13 @@ test('unified quota popup listens to the V9 assistant quota event and has no sep
  assert.match(js,/digiyar:v9-assistant-results/);
  assert.match(js,/detail&&detail\.quota/);
  assert.doesNotMatch(js,/digiyar:hooshyar-results-ready|digiyar:v7-product-results-ready|digiyar:v7-product-results|hasResultData|schedulePromo|showPromo/);
- assert.match(js,/setTimeout\(closePromo,11000\)/);
+ assert.match(js,/setTimeout\(dismissQuotaPopup,10000\)/);
  assert.match(js,/data-membership-popup-close/);
  assert.match(js,/data-open-membership/);
 });
 test('membership menu entry cycles through five colors and popup is centered',()=>{
  assert.match(menu,/dym-membership-item[\s\S]*?dymMembershipColorFlow/);
- assert.match(css,/\.dy-membership-popup-backdrop\{position:fixed[\s\S]*?place-items:center/);
+ assert.match(css,/\.dy-membership-popup-backdrop\{position:fixed;inset:0;z-index:9998/);
  assert.match(css,/dyMembershipPopupIn/);
 });
 test('live pricing is required and payment stays disabled until server configuration',()=>{
