@@ -145,3 +145,10 @@ test('each Hooshyar quota response opens one unified usage and upgrade popup',()
  assert.match(css,/dy-quota-popup-stats/);
  assert.match(css,/dy-quota-popup-upgrade/);
 });
+
+test('display-only total is moved into the centered blue amount control with a single payment notice',()=>{
+ assert.match(js,/paymentTrigger\.textContent='مبلغ '\+money\(demoTotal\)\+' \(نمایشی\)'/);
+ assert.match(js,/costDetail\.textContent='غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی'/);
+ assert.match(js,/paymentTrigger\.textContent='پرداخت مبلغ '\+amount/);
+ assert.match(css,/v8-membership-pay-trigger\{[^}]*width:fit-content;min-width:min\(220px,100%\);[^}]*margin:0 auto/);
+});
