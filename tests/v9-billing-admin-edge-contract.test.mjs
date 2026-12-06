@@ -4,8 +4,9 @@ import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../supabase/functions/digiyar-billing-admin/index.ts', import.meta.url), 'utf8');
 
-test('billing admin Edge Function keeps JWT verification as a required deployment contract', () => {
-  assert.match(source, /authorization\s*\|\|\s*""/);
+test('billing admin Edge Function authenticates the user and enforces a server-side allowlist', () => {
+  assert.match(source, /req\.headers\.get\("authorization"\)/);
+  assert.match(source, /Bearer\\s\+/);
   assert.match(source, /\/auth\/v1\/user/);
   assert.match(source, /DIGIYAR_BILLING_ADMIN_EMAILS/);
   assert.match(source, /allowed\.includes\(email\)/);
