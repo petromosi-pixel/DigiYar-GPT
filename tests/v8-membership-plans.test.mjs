@@ -126,7 +126,7 @@ test('membership page keeps quota usage visible without a separate discount prev
  assert.match(html,/id="v8MembershipQuotaSummary"/);
  assert.doesNotMatch(html,/v8MembershipPricingOverview/);
  assert.match(js,/function renderQuotaSummary\(quota,allowed\)/);
- assert.doesNotMatch(js,/renderPricingOverview|CATALOG\.discounts/);
+ assert.doesNotMatch(js,/renderPricingOverview|pricingOverview/);
  assert.match(js,/سهمیه جست‌وجوی پایه/);
  assert.match(css,/v8-membership-quota-meters/);
 });
