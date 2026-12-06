@@ -12,6 +12,7 @@ var durationToggle=root.querySelector('#v8MembershipDurationToggle'),durationPan
 var costValue=root.querySelector('#v8MembershipCostValue'),costDetail=root.querySelector('#v8MembershipCostDetail'),durationHint=root.querySelector('#v8MembershipDurationHint');
 var paymentTrigger=root.querySelector('#v8MembershipPayTrigger'),paymentPanel=root.querySelector('#v8MembershipPaymentMethods'),paymentNote=root.querySelector('#v8MembershipPaymentNote'),checkoutButton=root.querySelector('#v8MembershipCheckoutButton');
 var featureRows=root.querySelector('#v8MembershipFeatureRows');
+var quotaSummary=root.querySelector('#v8MembershipQuotaSummary'),pricingOverview=root.querySelector('#v8MembershipPricingOverview');
 var walletPanel=root.querySelector('#v8MembershipWalletPanel'),walletBalance=root.querySelector('#v8MembershipWalletBalance'),walletCheckoutButton=root.querySelector('#v8MembershipWalletCheckout');
 var cardTransferPanel=root.querySelector('#v8MembershipCardTransferPanel'),cardInstructions=root.querySelector('#v8MembershipCardInstructions'),cardTransferForm=root.querySelector('#v8MembershipCardTransferForm'),cardTransferSubmit=root.querySelector('#v8MembershipCardTransferSubmit');
 var transferReference=root.querySelector('#v8MembershipTransferReference'),transferPayer=root.querySelector('#v8MembershipTransferPayer'),transferDate=root.querySelector('#v8MembershipTransferDate'),transferNote=root.querySelector('#v8MembershipTransferNote'),topupAmountWrap=root.querySelector('#v8MembershipTopupAmountWrap'),topupAmount=root.querySelector('#v8MembershipTopupAmount');
@@ -32,6 +33,35 @@ root.querySelectorAll('.v8-payment-logo').forEach(function(img){
  if(img.complete&&img.naturalWidth===0)hideBrokenLogo();
 });
 function money(value){return fmt.format(Math.round(value))+' تومان';}
+function renderPricingOverview(){
+ if(!pricingOverview)return;
+ var discounts=CONFIG.pricingReady?CONFIG.discounts:CATALOG.discounts;
+ var months=Object.keys(discounts).map(Number).sort(function(a,b){return a-b});
+ var displayOnly=!CONFIG.pricingReady;
+ var plans=['professional','commercial'];
+ var cards=plans.map(function(id){
+  var plan=CONFIG.plans[id],title=CATALOG.planLabels[id]||plan.title;
+  var rows=months.map(function(period){
+   var discount=Number(discounts[period]||0),original=Number(plan.monthlyPrice)*period,total=Math.round(original*(1-discount/100));
+   return '<div class="v8-membership-price-row"><span class="v8-membership-price-period">'+fmt.format(period)+' ماه</span><span class="v8-membership-price-values">'+(discount?'<s>'+money(original)+'</s>':'')+'<strong>'+money(total)+'</strong></span><span class="v8-membership-price-discount">'+(discount?fmt.format(discount)+'٪ تخفیف':'بدون تخفیف')+'</span></div>';
+  }).join('');
+  return '<article class="v8-membership-price-card '+(id==='commercial'?'is-commercial':'is-professional')+'"><header><strong>'+title+'</strong><span>ماهانه '+money(plan.monthlyPrice)+'</span></header><div class="v8-membership-price-rows">'+rows+'</div></article>';
+ }).join('');
+ pricingOverview.innerHTML='<div class="v8-membership-pricing-heading"><strong>قیمت و تخفیف همهٔ دوره‌ها</strong><span>'+(displayOnly?'قیمت‌های نمایشی':'قیمت‌های ثبت‌شده')+'</span></div><div class="v8-membership-price-base"><strong>پایه: رایگان و بدون انقضا</strong><span>۱۰ جست‌وجو در روز · ۱۰۰ جست‌وجو در ماه</span></div><div class="v8-membership-price-grid">'+cards+'</div><p class="v8-membership-pricing-note">'+(displayOnly?'این مبالغ و تخفیف‌ها برای اطلاع و مقایسه‌اند؛ قیمت‌گذاری رسمی هنوز در سرور ثبت نشده و هیچ پرداختی با این ارقام انجام نمی‌شود.':'قیمت‌ها از تنظیمات قیمت‌گذاری سرور دریافت شده‌اند. فعال‌بودن پرداخت تابع وضعیت درگاه است.')+'</p>';
+}
+function renderQuotaSummary(quota,allowed){
+ if(!quotaSummary||!quota)return;
+ var plan=quota.planId||'base';
+ if(quota.unlimited||plan==='professional'||plan==='commercial'){
+  quotaSummary.innerHTML='<strong>وضعیت سهمیه جست‌وجو</strong><p>اشتراک '+(plan==='commercial'?'تجاری':'حرفه‌ای')+' فعال است؛ جست‌وجو بدون محدودیت سهمیه انجام می‌شود.</p>';
+  quotaSummary.classList.add('is-unlimited');return;
+ }
+ quotaSummary.classList.remove('is-unlimited');
+ var daily=Number(quota.dailyUsed||0),monthly=Number(quota.monthlyUsed||0);
+ var dailyLimit=Number(quota.dailyLimit||10),monthlyLimit=Number(quota.monthlyLimit||100);
+ var dailyPercent=Math.min(100,Math.round(daily/dailyLimit*100)),monthlyPercent=Math.min(100,Math.round(monthly/monthlyLimit*100));
+ quotaSummary.innerHTML='<div class="v8-membership-quota-head"><strong>سهمیه جست‌وجوی پایه</strong><span>'+(allowed===false?'سهمیه تکمیل شده':'رایگان، بدون تاریخ انقضا')+'</span></div><div class="v8-membership-quota-meters"><div><span>امروز: '+fmt.format(daily)+' از '+fmt.format(dailyLimit)+'</span><i><b style="width:'+dailyPercent+'%"></b></i></div><div><span>این ماه: '+fmt.format(monthly)+' از '+fmt.format(monthlyLimit)+'</span><i><b style="width:'+monthlyPercent+'%"></b></i></div></div><p>پس از پایان سهمیه، حساب قطع نمی‌شود؛ برای ادامهٔ جست‌وجو می‌توانی اشتراک حرفه‌ای یا تجاری را انتخاب کنی.</p>';
+}
 function setPaymentReady(ready,amount){if(!paymentTrigger)return;paymentTrigger.hidden=!ready;if(ready){paymentTrigger.textContent='پرداخت '+amount}else{paymentTrigger.setAttribute('aria-expanded','false');if(paymentPanel)paymentPanel.hidden=true}}
 function setDurationOptions(){
  if(!durationPanel)return;
@@ -105,9 +135,11 @@ async function loadDynamicPricing(){
   CONFIG.pricingReady=CONFIG.durations.length===5&&!!CONFIG.plans.professional.monthlyPrice&&!!CONFIG.plans.commercial.monthlyPrice;
   CONFIG.pricingStatus=CONFIG.pricingReady?'database':'unconfigured';
   if(selectedPlan&&selectedPlan!=='base')setDurationOptions();
+  renderPricingOverview();
   updateCost();
  }catch(_){
   CONFIG.pricingReady=false;CONFIG.paymentEnabled=false;CONFIG.pricingStatus='unconfigured';
+  renderPricingOverview();
   updateCost();
  }
 }
@@ -209,6 +241,21 @@ function popupMarkup(){return '<div class="dy-membership-popup-backdrop" data-me
 var promoTimer=0,popupTimer=0,lastTarget=null;
 function closePromo(){if(popupTimer)clearTimeout(popupTimer);popupTimer=0;var popup=document.querySelector('.dy-membership-popup-backdrop');if(popup)popup.remove()}
 function showPromo(){closePromo();document.body.insertAdjacentHTML('beforeend',popupMarkup());popupTimer=setTimeout(closePromo,10000)}
+var lastQuotaPopupAt=0;
+function quotaPopupMarkup(detail){
+ var quota=detail.quota||{},plan=quota.planId||'base',unlimited=!!quota.unlimited||plan==='professional'||plan==='commercial';
+ var daily=Number(quota.dailyUsed||0),monthly=Number(quota.monthlyUsed||0);
+ var body=unlimited?'اشتراک '+(plan==='commercial'?'تجاری':'حرفه‌ای')+' فعال است؛ جست‌وجوی تو بدون محدودیت سهمیه ادامه دارد.':
+  (detail.quotaAllowed===false?'سهمیه جست‌وجوی پایه تکمیل شده است.':'مصرف سهمیه پایه پس از این جست‌وجو:');
+ var stats=unlimited?'':('<div class="dy-quota-popup-stats"><span>امروز <b>'+fmt.format(daily)+' از ۱۰</b></span><span>این ماه <b>'+fmt.format(monthly)+' از ۱۰۰</b></span></div>');
+ return '<div class="dy-membership-popup-backdrop" data-membership-popup><section class="dy-membership-popup dy-quota-popup" role="dialog" aria-modal="true" aria-label="وضعیت سهمیه جست‌وجو"><button type="button" class="dy-membership-popup-close" data-membership-popup-close aria-label="بستن">×</button><span class="dy-membership-popup-icon" aria-hidden="true">⌕</span><strong>وضعیت سهمیه جست‌وجوی تو</strong><small>'+body+'</small>'+stats+'<button type="button" class="dy-membership-popup-action" data-open-membership>'+(unlimited?'مشاهده جزئیات اشتراک':'مشاهده و ارتقای اشتراک')+' ‹</button></section></div>';
+}
+function showQuotaPopup(detail){
+ if(!detail||!detail.quota)return;
+ closePromo();lastQuotaPopupAt=Date.now();
+ document.body.insertAdjacentHTML('beforeend',quotaPopupMarkup(detail));
+ popupTimer=setTimeout(closePromo,9000);
+}
 function schedulePromo(target){if(!target||!target.isConnected)return;lastTarget=target;if(promoTimer)clearTimeout(promoTimer);closePromo();promoTimer=setTimeout(function(){if(lastTarget&&lastTarget.isConnected)showPromo()},3000)}
 function isVisible(el){return !!(el&&!el.hidden&&el.getClientRects().length)}
 function hasResultData(detail){
@@ -216,10 +263,11 @@ function hasResultData(detail){
  var assistant=window.DigiYarHooshyarAssistant;if(assistant&&typeof assistant.getState==='function'){try{var state=assistant.getState();if(state&&((state.products&&state.products.length)||(state.stores&&state.stores.length)))return true}catch(_){}}
  var selectors='.digiyar-product-card,.product-card,.recommendation,.recommendations > *,[data-product-id],.v9-assistant-result,.store-result,.v8-store-result,.v7-store-card';return Array.from(document.querySelectorAll(selectors)).some(function(el){return isVisible(el)});
 }
-function handleHooshyarResults(event){if(!hasResultData(event&&event.detail))return;schedulePromo(document.body)}
+function handleHooshyarResults(event){var detail=event&&event.detail;if(event&&event.type==='digiyar:v9-assistant-results'&&detail&&detail.quota){renderQuotaSummary(detail.quota,detail.quotaAllowed);showQuotaPopup(detail);return}if(Date.now()-lastQuotaPopupAt<12000)return;if(!hasResultData(detail))return;schedulePromo(document.body)}
 document.addEventListener('click',function(e){if(e.target.closest('[data-membership-popup-close]')){closePromo();return}if(e.target.closest('[data-open-membership]')){closePromo();open()}});
 ['digiyar:hooshyar-results-ready','digiyar:v9-assistant-results','digiyar:v7-product-results-ready','digiyar:v7-product-results','digiyar:product-results-ready'].forEach(function(name){window.addEventListener(name,handleHooshyarResults)});
 updateCost();
+renderPricingOverview();
 loadDynamicPricing();
 var returnStatus=new URLSearchParams(window.location.search).get('membership_payment');
 if(returnStatus){
