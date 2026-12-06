@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, v9-cookie-auth-phase3]
   push:
-    branches: [main]
+    branches: [main, v9-cookie-auth-phase3]
     paths:
       - 'js/v9-hooshyar-assistant.js'
       - 'js/v8-hooshyar-input.js'
