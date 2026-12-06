@@ -5,6 +5,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const menu=readFileSync(new URL('../js/v8-menu-page.js',import.meta.url),'utf8');
 const js=readFileSync(new URL('../js/v8-membership-plans.js',import.meta.url),'utf8');
 const css=readFileSync(new URL('../css/v8-membership-plans.css',import.meta.url),'utf8');
+const homeCss=readFileSync(new URL('../css/v8-home-concept.css',import.meta.url),'utf8');
 test('membership is hosted on a separate page, not in the home flow',()=>{
  assert.match(html,/<section id="dyMembershipPage"[^>]*hidden/);
  assert.match(html,/<header class="dy-membership-page-head">[\s\S]*?ارتقای حساب کاربری/);
@@ -37,7 +38,7 @@ test('live pricing is required and payment stays disabled until server configura
 });
 
 test('quota popup rises from behind the bottom navigation and exits in reverse after ten seconds',()=>{
- assert.match(css,/\.v8-bottom-nav\{position:fixed;z-index:10000/);
+ assert.match(homeCss,/\.v8-bottom-nav\{position:fixed;z-index:10000/);
  assert.match(css,/\.dy-membership-popup-backdrop\{[^}]*z-index:9998/);
  assert.match(css,/dyQuotaPopupRise/);
  assert.match(css,/dyQuotaPopupSink/);
