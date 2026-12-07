@@ -156,13 +156,13 @@ test('display-only total is moved into the centered blue amount control with a s
 });
 
 test('membership comparison follows the authenticated active tier and shows only current or higher plans',()=>{
- assert.match(js,/function applyMembershipPlanView\(planId\)/);
- assert.match(js,/digiyar:membership-access-updated/);
- assert.match(js,/DigiYarMembershipAccess\.refresh\(\)/);
- assert.match(js,/data-membership-column/);
- assert.match(html,/data-membership-column="base"/);
- assert.match(html,/data-membership-column="professional"/);
- assert.match(html,/data-membership-column="commercial"/);
- assert.match(css,/data-active-plan="professional"/);
- assert.match(css,/data-active-plan="commercial"/);
+ assert.ok(js.includes('function applyMembershipPlanView(planId)'));
+ assert.ok(js.includes('digiyar:membership-access-updated'));
+ assert.ok(js.includes('DigiYarMembershipAccess.refresh()'));
+ assert.ok(js.includes('data-membership-column'));
+ assert.ok(html.includes('data-membership-column="base"'));
+ assert.ok(html.includes('data-membership-column="professional"'));
+ assert.ok(html.includes('data-membership-column="commercial"'));
+ assert.ok(css.includes('data-active-plan="professional"'));
+ assert.ok(css.includes('data-active-plan="commercial"'));
 });
