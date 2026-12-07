@@ -7,6 +7,9 @@ var API_BASE=/vercel\.app$/i.test(window.location.hostname)?window.location.orig
 var CONFIG={version:'2.3.0',pricingStatus:'unconfigured',pricingReady:false,paymentEnabled:false,paymentMethods:{wallet:false,cardTransfer:false,zarinpal:false},discounts:{},durations:[],plans:JSON.parse(JSON.stringify(CATALOG.plans))};
 /* Catalog prices are display-only until the live database is configured. */
 var root=document.getElementById('v8MembershipPlans'),page=document.getElementById('dyMembershipPage');if(!root||!page)return;
+/* Publish the page controls before optional pricing/auth initialization can fail. */
+window.DigiYarMembershipOpen=function(){page.hidden=false;page.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';var content=page.querySelector('.dy-membership-page-content');if(content)content.scrollTop=0;var back=page.querySelector('[data-membership-back]');if(back)back.focus({preventScroll:true})};
+window.DigiYarMembershipClose=function(){page.hidden=true;page.setAttribute('aria-hidden','true');document.body.style.overflow=''};
 var fmt=new Intl.NumberFormat('fa-IR'),selectedPlan=null,selectedMonths=null;
 var durationToggle=root.querySelector('#v8MembershipDurationToggle'),durationPanel=root.querySelector('#v8MembershipDurations'),durationWrap=root.querySelector('#v8MembershipDurationWrap');
 var costValue=root.querySelector('#v8MembershipCostValue'),costDetail=root.querySelector('#v8MembershipCostDetail'),durationHint=root.querySelector('#v8MembershipDurationHint');
