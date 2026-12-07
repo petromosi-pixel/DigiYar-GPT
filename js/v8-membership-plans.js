@@ -21,9 +21,26 @@ function renderFeatureMatrix(){
  if(!featureRows)return;
  featureRows.innerHTML=Object.keys(CATALOG.features).map(function(id){
   var feature=CATALOG.features[id],base=CATALOG.plans.base.features.indexOf(id)!==-1,pro=CATALOG.plans.professional.features.indexOf(id)!==-1,commercial=CATALOG.plans.commercial.features.indexOf(id)!==-1;
-  function cell(enabled){return '<span class="v8-membership-state '+(enabled?(feature.group==='core'?'':'is-planned'):'is-off')+'" role="cell" aria-label="'+(enabled?'ارائه می‌شود':'ارائه نمی‌شود')+'">'+(enabled?'✓':'−')+'</span>'}
-  return '<div class="v8-membership-feature-row" role="row" data-membership-feature-row="'+id+'"><span class="v8-membership-feature-name" role="rowheader">'+feature.label+'</span>'+cell(base)+cell(pro)+cell(commercial)+'</div>';
+  function cell(enabled,plan){return '<span data-membership-column="'+plan+'" class="v8-membership-state '+(enabled?(feature.group==='core'?'':'is-planned'):'is-off')+'" role="cell" aria-label="'+(enabled?'ارائه می‌شود':'ارائه نمی‌شود')+'">'+(enabled?'✓':'−')+'</span>'}
+  return '<div class="v8-membership-feature-row" role="row" data-membership-feature-row="'+id+'"><span class="v8-membership-feature-name" role="rowheader">'+feature.label+'</span>'+cell(base,'base')+cell(pro,'professional')+cell(commercial,'commercial')+'</div>';
  }).join('');
+}
+function applyMembershipPlanView(planId){
+ if(!['base','professional','commercial'].includes(planId))return;
+ var matrix=root.querySelector('#v8MembershipCards');if(!matrix)return;
+ matrix.setAttribute('data-active-plan',planId);
+ var rank={base:0,professional:1,commercial:2};
+ matrix.querySelectorAll('[data-membership-column]').forEach(function(node){
+  var tier=node.getAttribute('data-membership-column');
+  node.hidden=rank[tier]<rank[planId];
+ });
+ matrix.querySelectorAll('[data-membership-plan]').forEach(function(button){
+  var tier=button.getAttribute('data-membership-plan'),small=button.querySelector('small');
+  if(small)small.textContent=tier===planId?'اشتراک فعلی':rank[tier]>rank[planId]?'قابل ارتقا':CATALOG.plans[tier].monthlyPrice===0?'رایگان':'سطح قبلی';
+  button.setAttribute('aria-label',CATALOG.planLabels[tier]+(tier===planId?'، اشتراک فعلی':rank[tier]>rank[planId]?'، گزینهٔ ارتقا':'، سطح پایین‌تر'));
+ });
+ var title=root.querySelector('.v8-membership-heading h2');
+ if(title)title.textContent=planId==='commercial'?'امکانات اشتراک تجاری شما':planId==='professional'?'مقایسهٔ حرفه‌ای فعلی با سطح تجاری':'انتخاب مسیر ارتقای اشتراک';
 }
 renderFeatureMatrix();
 /* Hide failed logo images cleanly; the adjacent payment-method text remains the fallback. */
@@ -243,7 +260,7 @@ function quotaPopupMarkup(detail){
 }
 function showQuotaPopup(detail){
  if(!detail)return;
- closePromo();lastQuotaPopupAt=Date.now();
+ closePromo();
  document.body.insertAdjacentHTML('beforeend',quotaPopupMarkup(detail));
  popupTimer=setTimeout(dismissQuotaPopup,10000);
 }
@@ -256,6 +273,13 @@ function handleHooshyarResults(event){
 }
 document.addEventListener('click',function(e){if(e.target.closest('[data-membership-popup-close]')){closePromo();return}if(e.target.closest('[data-open-membership]')){closePromo();open()}});
 window.addEventListener('digiyar:v9-assistant-results',handleHooshyarResults);
+window.addEventListener('digiyar:membership-access-updated',function(event){
+ var access=event&&event.detail||{};
+ if(access.status==='ready'||access.status==='unauthenticated')applyMembershipPlanView(access.planId||'base');
+});
+if(window.DigiYarMembershipAccess&&typeof window.DigiYarMembershipAccess.refresh==='function'){
+ window.DigiYarMembershipAccess.refresh().then(function(access){if(access&&(access.status==='ready'||access.status==='unauthenticated'))applyMembershipPlanView(access.planId||'base')}).catch(function(){});
+}else applyMembershipPlanView('base');
 updateCost();
 
 loadDynamicPricing();
