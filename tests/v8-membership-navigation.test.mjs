@@ -66,7 +66,7 @@ test('quota popup is compact, centered and uses animated menu membership gradien
  assert.doesNotMatch(js,/مشاهده و ارتقای حساب کاربری[^<]*‹/);
  assert.match(js,/dy-quota-popup-stats[\s\S]*?style="width:'\+dailyPercent/);
  assert.match(css,/dy-quota-popup-stats i em/);
- assert.match(css,/dy-quota-popup-stats>div\\{display:flex;align-items:center;justify-content:center/);
+ assert.ok(css.includes('.dy-quota-popup-stats>div{display:flex;align-items:center;justify-content:center'));
  assert.match(css,/animation:dymMembershipColorFlow 13s ease-in-out infinite/);
  assert.match(css,/dy-quota-popup-upgrade\{[^}]*text-align:center/);
  assert.match(css,/dy-quota-popup-plans>span\{[^}]*text-align:center/);
