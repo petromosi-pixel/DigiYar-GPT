@@ -51,8 +51,8 @@ function setPaymentReady(ready,amount){if(!paymentTrigger)return;paymentTrigger.
 function setDurationOptions(){
  if(!durationPanel)return;
  if(selectedPlan==='base'){durationPanel.innerHTML='<button type="button" data-membership-duration="lifetime" aria-pressed="false">بدون محدودیت زمانی</button>';if(durationHint)durationHint.textContent='سطح پایه رایگان است و نیازی به تمدید دوره‌ای ندارد.'}
- else if(!CONFIG.pricingReady){durationPanel.innerHTML=Object.keys(CATALOG.discounts).map(function(months){return '<button type="button" data-membership-duration="'+months+'" aria-pressed="false">'+fmt.format(Number(months))+' ماه'++'</button>'}).join('');if(durationHint)durationHint.textContent='قیمت قطعی پس از اتصال سامانه اعلام می‌شود.'}
- else{durationPanel.innerHTML=CONFIG.durations.map(function(item){return '<button type="button" data-membership-duration="'+item.months+'" aria-pressed="false">'+fmt.format(item.months)+' ماه'++'</button>'}).join('');if(durationHint)durationHint.textContent='مدت موردنظر را انتخاب کنید تا هزینهٔ نهایی بر اساس قیمت روز محاسبه شود.'}
+ else if(!CONFIG.pricingReady){durationPanel.innerHTML=Object.keys(CATALOG.discounts).map(function(months){return '<button type="button" data-membership-duration="'+months+'" aria-pressed="false">'+fmt.format(Number(months))+' ماه'+'</button>'}).join('');if(durationHint)durationHint.textContent='قیمت قطعی پس از اتصال سامانه اعلام می‌شود.'}
+ else{durationPanel.innerHTML=CONFIG.durations.map(function(item){return '<button type="button" data-membership-duration="'+item.months+'" aria-pressed="false">'+fmt.format(item.months)+' ماه'+'</button>'}).join('');if(durationHint)durationHint.textContent='مدت موردنظر را انتخاب کنید تا هزینهٔ نهایی بر اساس قیمت روز محاسبه شود.'}
 }
 function updateCost(){
  if(costValue)costValue.hidden=false;
