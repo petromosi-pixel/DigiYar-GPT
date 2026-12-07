@@ -34,7 +34,8 @@ root.querySelectorAll('.v8-payment-logo').forEach(function(img){
 });
 function money(value){return fmt.format(Math.round(value))+' تومان';}
 function renderQuotaSummary(quota,allowed){
- if(!quotaSummary||!quota)return;
+ if(!quotaSummary)return;
+ if(!quota){quotaSummary.classList.remove('is-unlimited');quotaSummary.innerHTML='<strong>وضعیت سهمیه جست‌وجو</strong><p>اطلاعات مصرف سهمیه در حال حاضر دریافت نشد.</p>';return;}
  var plan=quota.planId||'base';
  if(quota.unlimited||plan==='professional'||plan==='commercial'){
   quotaSummary.innerHTML='<strong>وضعیت سهمیه جست‌وجو</strong><p>اشتراک '+(plan==='commercial'?'تجاری':'حرفه‌ای')+' فعال است؛ جست‌وجو بدون محدودیت سهمیه انجام می‌شود.</p>';
@@ -46,18 +47,18 @@ function renderQuotaSummary(quota,allowed){
  var dailyPercent=Math.min(100,Math.round(daily/dailyLimit*100)),monthlyPercent=Math.min(100,Math.round(monthly/monthlyLimit*100));
  quotaSummary.innerHTML='<div class="v8-membership-quota-head"><strong>سهمیه جست‌وجوی پایه</strong><span>'+(allowed===false?'سهمیه تکمیل شده':'رایگان، بدون تاریخ انقضا')+'</span></div><div class="v8-membership-quota-meters"><div><span>امروز: '+fmt.format(daily)+' از '+fmt.format(dailyLimit)+'</span><i><b style="width:'+dailyPercent+'%"></b></i></div><div><span>این ماه: '+fmt.format(monthly)+' از '+fmt.format(monthlyLimit)+'</span><i><b style="width:'+monthlyPercent+'%"></b></i></div></div><p>پس از پایان سهمیه، حساب قطع نمی‌شود؛ برای ادامهٔ جست‌وجو می‌توانی اشتراک حرفه‌ای یا تجاری را انتخاب کنی.</p>';
 }
-function setPaymentReady(ready,amount){if(!paymentTrigger)return;paymentTrigger.hidden=!ready;if(ready){paymentTrigger.textContent='پرداخت مبلغ '+amount}else{paymentTrigger.setAttribute('aria-expanded','false');if(paymentPanel)paymentPanel.hidden=true}}
+function setPaymentReady(ready,amount){if(!paymentTrigger)return;paymentTrigger.hidden=!ready;if(ready){paymentTrigger.textContent='پرداخت '+amount}else{paymentTrigger.setAttribute('aria-expanded','false');if(paymentPanel)paymentPanel.hidden=true}}
 function setDurationOptions(){
  if(!durationPanel)return;
  if(selectedPlan==='base'){durationPanel.innerHTML='<button type="button" data-membership-duration="lifetime" aria-pressed="false">بدون محدودیت زمانی</button>';if(durationHint)durationHint.textContent='سطح پایه رایگان است و نیازی به تمدید دوره‌ای ندارد.'}
- else if(!CONFIG.pricingReady){durationPanel.innerHTML=Object.keys(CATALOG.discounts).map(function(months){return '<button type="button" data-membership-duration="'+months+'" aria-pressed="false">'+fmt.format(Number(months))+' ماه'+(CATALOG.discounts[months]?' · '+fmt.format(CATALOG.discounts[months])+'٪ تخفیف':'')+'</button>'}).join('');if(durationHint)durationHint.textContent='مبالغ این بخش صرفاً نمایشی و غیرقابل پرداخت‌اند؛ قیمت قطعی پس از اتصال سامانه اعلام می‌شود.'}
- else{durationPanel.innerHTML=CONFIG.durations.map(function(item){return '<button type="button" data-membership-duration="'+item.months+'" aria-pressed="false">'+fmt.format(item.months)+' ماه'+(item.discount?' · '+fmt.format(item.discount)+'٪ تخفیف':'')+'</button>'}).join('');if(durationHint)durationHint.textContent='مدت موردنظر را انتخاب کنید تا هزینهٔ نهایی بر اساس قیمت روز محاسبه شود.'}
+ else if(!CONFIG.pricingReady){durationPanel.innerHTML=Object.keys(CATALOG.discounts).map(function(months){return '<button type="button" data-membership-duration="'+months+'" aria-pressed="false">'+fmt.format(Number(months))+' ماه'++'</button>'}).join('');if(durationHint)durationHint.textContent='قیمت قطعی پس از اتصال سامانه اعلام می‌شود.'}
+ else{durationPanel.innerHTML=CONFIG.durations.map(function(item){return '<button type="button" data-membership-duration="'+item.months+'" aria-pressed="false">'+fmt.format(item.months)+' ماه'++'</button>'}).join('');if(durationHint)durationHint.textContent='مدت موردنظر را انتخاب کنید تا هزینهٔ نهایی بر اساس قیمت روز محاسبه شود.'}
 }
 function updateCost(){
  if(costValue)costValue.hidden=false;
  if(!selectedPlan){setPaymentReady(false);costValue.textContent='ابتدا سطح اشتراک را انتخاب کنید';costDetail.textContent='مبلغ نهایی پس از انتخاب سطح و مدت اشتراک نمایش داده می‌شود.';return}
  if(selectedPlan==='base'){setPaymentReady(false);costValue.textContent='رایگان';costDetail.textContent='سطح پایه بدون محدودیت زمانی است.';return}
- if(!CONFIG.pricingReady){if(!selectedMonths){setPaymentReady(false);costValue.textContent='مدت اشتراک را انتخاب کنید';costDetail.textContent='مبالغ نمایشی‌اند و امکان پرداخت ندارند.';return}var demoMonths=Number(selectedMonths),demoDiscount=Number(CATALOG.discounts[demoMonths]||0),demoOriginal=Number(CATALOG.plans[selectedPlan].monthlyPrice)*demoMonths,demoTotal=Math.round(demoOriginal*(1-demoDiscount/100));setPaymentReady(false);if(paymentTrigger){paymentTrigger.hidden=false;paymentTrigger.disabled=false;paymentTrigger.textContent='پرداخت مبلغ '+money(demoTotal);}costValue.hidden=true;costDetail.textContent='غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی';return}
+ if(!CONFIG.pricingReady){if(!selectedMonths){setPaymentReady(false);costValue.textContent='مدت اشتراک را انتخاب کنید';costDetail.textContent='مبالغ نمایشی‌اند و امکان پرداخت ندارند.';return}var demoMonths=Number(selectedMonths),demoDiscount=Number(CATALOG.discounts[demoMonths]||0),demoOriginal=Number(CATALOG.plans[selectedPlan].monthlyPrice)*demoMonths,demoTotal=Math.round(demoOriginal*(1-demoDiscount/100));setPaymentReady(false);if(paymentTrigger){paymentTrigger.hidden=false;paymentTrigger.disabled=false;paymentTrigger.textContent='پرداخت '+money(demoTotal);}costValue.hidden=true;costDetail.textContent='غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی';return}
  if(!selectedMonths){setPaymentReady(false);costValue.textContent='مدت اشتراک را انتخاب کنید';costDetail.textContent='پس از انتخاب مدت، مبلغ نهایی با تخفیف همان دوره محاسبه می‌شود.';return}
  var plan=CONFIG.plans[selectedPlan],duration=CONFIG.durations.find(function(x){return x.months===selectedMonths});if(!duration){setPaymentReady(false);return}var original=plan.monthlyPrice*duration.months,total=Math.round(original*(1-duration.discount/100));
  costValue.hidden=true;setPaymentReady(total>0,money(total));costDetail.textContent='';
@@ -225,15 +226,15 @@ var popupTimer=0,popupExitTimer=0;
 function closePromo(){if(popupTimer)clearTimeout(popupTimer);if(popupExitTimer)clearTimeout(popupExitTimer);popupTimer=0;popupExitTimer=0;var popup=document.querySelector('.dy-membership-popup-backdrop');if(popup)popup.remove()}
 function dismissQuotaPopup(){var popup=document.querySelector('.dy-membership-popup-backdrop');if(!popup)return;popup.classList.add('is-leaving');popupExitTimer=setTimeout(function(){if(popup.isConnected)popup.remove();popupExitTimer=0},850)}
 function quotaPopupMarkup(detail){
- var quota=detail.quota||{},plan=quota.planId||detail.planId||'base';
+ var hasQuota=!!detail.quota,quota=detail.quota||{},plan=quota.planId||detail.planId||'base';
  plan=plan==='commercial'?'commercial':plan==='professional'?'professional':'base';
  var unlimited=!!quota.unlimited||plan==='professional'||plan==='commercial';
  var daily=Number(quota.dailyUsed||0),monthly=Number(quota.monthlyUsed||0);
  var dailyLimit=Number(quota.dailyLimit||10),monthlyLimit=Number(quota.monthlyLimit||100);
  var dailyRemaining=Math.max(0,dailyLimit-daily),monthlyRemaining=Math.max(0,monthlyLimit-monthly);
- var body=unlimited?'اشتراک '+(plan==='commercial'?'تجاری':'حرفه‌ای')+' فعال است؛ جست‌وجو بدون محدودیت سهمیه ادامه دارد.':
+ var body=!hasQuota?'جست‌وجو ثبت شد؛ اطلاعات سهمیه در این پاسخ دریافت نشد.':unlimited?'اشتراک '+(plan==='commercial'?'تجاری':'حرفه‌ای')+' فعال است؛ جست‌وجو بدون محدودیت سهمیه ادامه دارد.':
   (detail.quotaAllowed===false?'سهمیه جست‌وجوی پایه تکمیل شده است.':'گزارش مصرف سهمیهٔ جست‌وجوی پایه');
- var stats=unlimited?'<div class="dy-quota-popup-unlimited">سهمیهٔ جست‌وجو برای این اشتراک نامحدود است.</div>':
+ var stats=!hasQuota?'<div class="dy-quota-popup-unlimited">جزئیات سهمیه از سرور دریافت نشد؛ عددی برای مصرف نمایش داده نمی‌شود.</div>':unlimited?'<div class="dy-quota-popup-unlimited">سهمیهٔ جست‌وجو برای این اشتراک نامحدود است.</div>':
   '<div class="dy-quota-popup-stats"><div><span>مصرف امروز</span><b>'+fmt.format(daily)+' از '+fmt.format(dailyLimit)+'</b><small>باقی‌مانده: '+fmt.format(dailyRemaining)+'</small></div><div><span>مصرف این ماه</span><b>'+fmt.format(monthly)+' از '+fmt.format(monthlyLimit)+'</b><small>باقی‌مانده: '+fmt.format(monthlyRemaining)+'</small></div></div>';
  var promotion=plan==='commercial'?'<div class="dy-quota-popup-upgrade"><strong>حساب تجاری شما فعال است</strong><small>به تمام امکانات سطح تجاری دسترسی دارید.</small></div>':
   plan==='professional'?'<div class="dy-quota-popup-upgrade"><strong>امکانات تجاری دیجی‌یار</strong><small>برای دسترسی به امکانات کامل‌تر، سطح تجاری را بررسی کنید.</small></div>':
@@ -241,14 +242,14 @@ function quotaPopupMarkup(detail){
  return '<div class="dy-membership-popup-backdrop" data-membership-popup><section class="dy-membership-popup dy-quota-popup" role="dialog" aria-modal="true" aria-label="گزارش سهمیه و ارتقای حساب"><button type="button" class="dy-membership-popup-close" data-membership-popup-close aria-label="بستن">×</button><span class="dy-membership-popup-icon" aria-hidden="true">⌕</span><strong>وضعیت استفاده از جست‌وجو</strong><small>'+body+'</small>'+stats+promotion+'<button type="button" class="dy-membership-popup-action" data-open-membership>'+(plan==='commercial'?'مشاهده اشتراک و امکانات':'مشاهده و ارتقای حساب کاربری')+' ‹</button></section></div>';
 }
 function showQuotaPopup(detail){
- if(!detail||!detail.quota)return;
+ if(!detail)return;
  closePromo();lastQuotaPopupAt=Date.now();
  document.body.insertAdjacentHTML('beforeend',quotaPopupMarkup(detail));
  popupTimer=setTimeout(dismissQuotaPopup,10000);
 }
 function handleHooshyarResults(event){
  var detail=event&&event.detail;
- if(event&&event.type==='digiyar:v9-assistant-results'&&detail&&detail.quota){
+ if(event&&event.type==='digiyar:v9-assistant-results'&&detail&&detail.query){
   renderQuotaSummary(detail.quota,detail.quotaAllowed);
   showQuotaPopup(detail);
  }
