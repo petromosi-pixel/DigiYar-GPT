@@ -57,3 +57,16 @@ test('quota popup handler cannot fail on an undeclared timestamp variable',()=>{
  assert.doesNotMatch(js,/lastQuotaPopupAt/);
  assert.match(js,/function showQuotaPopup[\s\S]*?insertAdjacentHTML/);
 });
+
+test('quota popup is compact, centered and uses animated menu membership gradient action',()=>{
+ assert.doesNotMatch(js,/dy-membership-popup-icon|وضعیت استفاده از جست‌وجو/);
+ assert.ok(js.includes('گزارش مصرف جست‌وجو'));
+ assert.ok(js.includes('تجربه‌ای کامل‌تر با ارتقای حساب'));
+ assert.match(js,/dy-quota-popup-stats[\s\S]*?style="width:'\+dailyPercent/);
+ assert.match(css,/dy-quota-popup-stats i em/);
+ assert.match(css,/dy-quota-popup-upgrade\{[^}]*text-align:center/);
+ assert.match(css,/dy-quota-popup-plans>span\{[^}]*text-align:center/);
+ assert.match(css,/dy-quota-popup-action\{width:100%/);
+ assert.match(css,/linear-gradient\(110deg,#1769d2,#7047d8,#d83f91,#e58a25,#079b91,#1769d2\)/);
+ assert.match(css,/padding:12px 15px calc\(84px/);
+});
