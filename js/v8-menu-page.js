@@ -38,7 +38,7 @@ body.v6-dark #dyMenuPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:#20
  function empty(icon,title,desc){return '<div class="dym-panel dym-empty"><i>'+icon+'</i><strong>'+title+'</strong><small>'+desc+'</small></div>'}
  function open(key){
   if(key==='home'){showHome();return}
-  if(key==='membership'){page.hidden=true;document.body.style.overflow='';if(typeof window.DigiYarMembershipOpen==='function')window.DigiYarMembershipOpen();return}
+  if(key==='membership'){page.hidden=true;document.body.style.overflow='';var membershipPage=document.getElementById('dyMembershipPage');if(typeof window.DigiYarMembershipOpen==='function'){try{window.DigiYarMembershipOpen();return}catch(error){console.warn('DigiYar membership open fallback',error)}}if(membershipPage){membershipPage.hidden=false;membershipPage.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';var membershipContent=membershipPage.querySelector('.dy-membership-page-content');if(membershipContent)membershipContent.scrollTop=0;var membershipBack=membershipPage.querySelector('[data-membership-back]');if(membershipBack)membershipBack.focus({preventScroll:true})}return}
   if(key==='pricewatch'){page.hidden=true;document.body.style.overflow='';if(typeof window.DigiYarPriceWatchOpen==='function')window.DigiYarPriceWatchOpen();else window.dispatchEvent(new Event('dy-open-pricewatch'));return}
   if(key==='compare'){page.hidden=true;document.body.style.overflow='';if(window.DigiYarV7ComparisonUI&&typeof window.DigiYarV7ComparisonUI.show==='function')window.DigiYarV7ComparisonUI.show();return}
   if(key==='account'){page.hidden=true;const b=$('#v6FooterNav [data-v6-action="account"]');if(b)b.click();return}
