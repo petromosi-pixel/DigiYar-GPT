@@ -111,7 +111,7 @@ test('display-only catalog prices and durations remain visible when live pricing
  assert.match(js,/Catalog prices are display-only/);
  assert.match(js,/CATALOG\.discounts/);
  assert.match(js,/غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی/);
- assert.match(js,/paymentTrigger\.textContent='پرداخت مبلغ '\+money\(demoTotal\)/);
+ assert.match(js,/paymentTrigger\.textContent='پرداخت '\+money\(demoTotal\)/);
 });
 test('card transfer instructions can be shown to an authenticated user without service-role access, but submission stays disabled until pricing is configured',()=>{
  const shared=readFileSync(new URL('../api/_lib/membership-http.js',import.meta.url),'utf8');
@@ -149,8 +149,8 @@ test('each Hooshyar quota response opens one unified usage and upgrade popup',()
 });
 
 test('display-only total is moved into the centered blue amount control with a single payment notice',()=>{
- assert.match(js,/paymentTrigger\.textContent='پرداخت مبلغ '\+money\(demoTotal\)/);
+ assert.match(js,/paymentTrigger\.textContent='پرداخت '\+money\(demoTotal\)/);
  assert.match(js,/costDetail\.textContent='غیرقابل پرداخت تا اتصال قیمت‌گذاری رسمی'/);
- assert.match(js,/paymentTrigger\.textContent='پرداخت مبلغ '\+amount/);
+ assert.match(js,/paymentTrigger\.textContent='پرداخت '\+amount/);
  assert.match(css,/v8-membership-pay-trigger\{[^}]*width:fit-content;min-width:min\(220px,100%\);[^}]*margin:0 auto/);
 });
