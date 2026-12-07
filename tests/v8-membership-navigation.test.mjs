@@ -52,3 +52,8 @@ test('quota popup content follows the active subscription plan',()=>{
  assert.match(js,/حساب تجاری شما فعال است/);
  assert.match(js,/امکانات تجاری دیجی‌یار/);
 });
+
+test('quota popup handler cannot fail on an undeclared timestamp variable',()=>{
+ assert.doesNotMatch(js,/lastQuotaPopupAt/);
+ assert.match(js,/function showQuotaPopup[\\s\\S]*?insertAdjacentHTML/);
+});
