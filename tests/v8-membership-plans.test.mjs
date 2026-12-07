@@ -154,3 +154,15 @@ test('display-only total is moved into the centered blue amount control with a s
  assert.match(js,/paymentTrigger\.textContent='پرداخت '\+amount/);
  assert.match(css,/v8-membership-pay-trigger\{[^}]*width:fit-content;min-width:min\(220px,100%\);[^}]*margin:0 auto/);
 });
+
+test('membership comparison follows the authenticated active tier and shows only current or higher plans',()=>{
+ assert.match(js,/function applyMembershipPlanView\\(planId\\)/);
+ assert.match(js,/digiyar:membership-access-updated/);
+ assert.match(js,/DigiYarMembershipAccess\\.refresh\\(\\)/);
+ assert.match(js,/data-membership-column/);
+ assert.match(html,/data-membership-column="base"/);
+ assert.match(html,/data-membership-column="professional"/);
+ assert.match(html,/data-membership-column="commercial"/);
+ assert.match(css,/data-active-plan="professional"/);
+ assert.match(css,/data-active-plan="commercial"/);
+});
