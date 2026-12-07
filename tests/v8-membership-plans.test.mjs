@@ -156,9 +156,9 @@ test('display-only total is moved into the centered blue amount control with a s
 });
 
 test('membership comparison follows the authenticated active tier and shows only current or higher plans',()=>{
- assert.match(js,/function applyMembershipPlanView\\(planId\\)/);
+ assert.match(js,/function applyMembershipPlanView\(planId\)/);
  assert.match(js,/digiyar:membership-access-updated/);
- assert.match(js,/DigiYarMembershipAccess\\.refresh\\(\\)/);
+ assert.match(js,/DigiYarMembershipAccess\.refresh\(\)/);
  assert.match(js,/data-membership-column/);
  assert.match(html,/data-membership-column="base"/);
  assert.match(html,/data-membership-column="professional"/);
