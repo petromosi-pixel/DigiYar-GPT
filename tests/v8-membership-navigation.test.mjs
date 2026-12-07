@@ -18,7 +18,8 @@ test('membership entry is above price hunter in hamburger menu',()=>{
 });
 test('unified quota popup listens to the V9 assistant quota event and has no separate results promotion',()=>{
  assert.match(js,/digiyar:v9-assistant-results/);
- assert.match(js,/detail&&detail\.quota/);
+ assert.match(js,/detail&&detail\.query/);
+ assert.doesNotMatch(js,/if\(!detail\|\|!detail\.quota\)return/);
  assert.doesNotMatch(js,/digiyar:hooshyar-results-ready|digiyar:v7-product-results-ready|digiyar:v7-product-results|hasResultData|schedulePromo|showPromo/);
  assert.match(js,/setTimeout\(dismissQuotaPopup,10000\)/);
  assert.match(js,/data-membership-popup-close/);
