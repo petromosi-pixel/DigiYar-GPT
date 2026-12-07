@@ -2,6 +2,11 @@
 .v8-membership{margin:0 auto;padding:12px 10px 14px;max-width:920px;border:1px solid rgba(91,139,213,.25);border-radius:18px;background:var(--dy-surface,#fff);color:var(--dy-text,#24334c);box-shadow:0 8px 24px rgba(15,35,65,.08);direction:rtl}
 .v8-membership-heading{margin:0 0 10px;text-align:center}.v8-membership-heading h2{margin:0;font-size:15px;font-weight:900;color:inherit}
 .v8-membership-matrix{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(56px,.31fr));align-items:stretch;overflow:hidden;border:1px solid var(--dy-border,#e3e9f2);border-radius:13px;background:var(--dy-surface,#fff)}
+.v8-membership-matrix[data-active-plan="professional"]{grid-template-columns:minmax(0,1fr) repeat(2,minmax(64px,.34fr))}
+.v8-membership-matrix[data-active-plan="commercial"]{grid-template-columns:minmax(0,1fr) minmax(82px,.42fr)}
+.v8-membership-matrix [data-membership-column][hidden]{display:none!important}
+.v8-membership-matrix[data-active-plan="commercial"] .v8-membership-feature-name{font-size:10px}
+
 .v8-membership-matrix-head{display:contents}
 .v8-membership-feature-head,.v8-membership-plan-head{min-height:65px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:7px 5px;border-bottom:1px solid var(--dy-border,#e3e9f2);background:var(--dy-control,#f5f7fb)}
 .v8-membership-feature-head{align-items:flex-start;padding-right:10px;font-size:11px;font-weight:800}
