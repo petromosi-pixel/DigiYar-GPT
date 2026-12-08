@@ -16,7 +16,7 @@ function responseRecorder() {
   };
 }
 
-async function invoke({ method = 'POST', action = 'login', body = {}, cookie = '', origin = 'https://digi-yar-core-test123-digi-yar.vercel.app', secFetchSite = 'same-origin', fetchImpl } = {}) {
+async function invoke({ method = 'POST', action = 'login', body = {}, cookie = '', origin = 'https://digi-yar-core-test123-digi-yar.vercel.app', host = 'digi-yar-core-test123-digi-yar.vercel.app', forwardedProto = 'https', secFetchSite = 'same-origin', fetchImpl } = {}) {
   const previousFetch = global.fetch;
   const previousEnv = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
   try {
@@ -29,7 +29,7 @@ async function invoke({ method = 'POST', action = 'login', body = {}, cookie = '
     });
     const req = {
       method, query: { action }, body,
-      headers: { ...(origin ? { origin } : {}), ...(cookie ? { cookie } : {}), ...(secFetchSite ? { 'sec-fetch-site': secFetchSite } : {}) }
+      headers: { host, 'x-forwarded-proto': forwardedProto, ...(origin ? { origin } : {}), ...(cookie ? { cookie } : {}), ...(secFetchSite ? { 'sec-fetch-site': secFetchSite } : {}) }
     };
     const res = responseRecorder();
     await handler(req, res);
@@ -53,6 +53,27 @@ test('cookie session API rejects untrusted and cross-site POST requests', async 
   assert.equal(foreign.statusCode, 403);
   const crossSite = await invoke({ secFetchSite: 'cross-site' });
   assert.equal(crossSite.statusCode, 403);
+});
+
+test('cookie session API accepts HTTPS custom domains when Origin matches the request host', async () => {
+  const res = await invoke({
+    origin: 'https://app.example.com',
+    host: 'app.example.com',
+    body: { email: 'user@example.com', password: 'long-password' }
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.signedIn, true);
+  assert.equal(cookies(res).length, 2);
+});
+
+test('cookie session API rejects insecure custom-domain origins', async () => {
+  const res = await invoke({
+    origin: 'https://app.example.com',
+    host: 'app.example.com',
+    forwardedProto: 'http'
+  });
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.body.error, 'origin_not_allowed');
 });
 
 test('cookie session API requires a same-origin Origin header for state-changing requests', async () => {

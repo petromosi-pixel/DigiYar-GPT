@@ -5,9 +5,21 @@ const REFRESH_COOKIE = '__Host-dy_refresh';
 const REFRESH_MAX_AGE = 60 * 60 * 24 * 400;
 const PRODUCTION_ORIGIN = 'https://digi-yar-core.vercel.app';
 
-function isAllowedOrigin(origin) {
-  return origin === PRODUCTION_ORIGIN ||
-    /^https:\/\/digi-yar-core-[a-z0-9-]+-digi-yar\.vercel\.app$/i.test(origin);
+function isAllowedOrigin(origin, req) {
+  if (origin === PRODUCTION_ORIGIN ||
+      /^https:\/\/digi-yar-core-[a-z0-9-]+-digi-yar\.vercel\.app$/i.test(origin)) return true;
+  if (!origin || !req || !req.headers) return false;
+  try {
+    const parsed = new URL(origin);
+    const requestHost = String(req.headers.host || req.headers['x-forwarded-host'] || '').split(',')[0].trim().toLowerCase();
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+    return parsed.protocol === 'https:' &&
+      !!requestHost &&
+      parsed.host.toLowerCase() === requestHost &&
+      (!forwardedProto || forwardedProto === 'https');
+  } catch (_) {
+    return false;
+  }
 }
 
 function send(res, status, payload) {
@@ -119,12 +131,12 @@ module.exports = async function cookieSessionHandler(req, res) {
   const origin = String(req.headers.origin || '');
   const action = String(req.query && req.query.action || (req.method === 'GET' ? 'status' : ''));
 
-  if (origin && !isAllowedOrigin(origin)) return send(res, 403, { error: 'origin_not_allowed' });
+  if (origin && !isAllowedOrigin(origin, req)) return send(res, 403, { error: 'origin_not_allowed' });
   if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
   if (String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'cross-site') {
     return send(res, 403, { error: 'cross_site_request_rejected' });
   }
-  if (req.method === 'POST' && (!origin || !isAllowedOrigin(origin))) {
+  if (req.method === 'POST' && (!origin || !isAllowedOrigin(origin, req))) {
     return send(res, 403, { error: 'same_origin_required' });
   }
   if (req.method === 'GET' && action !== 'status') return send(res, 405, { error: 'method_not_allowed' });

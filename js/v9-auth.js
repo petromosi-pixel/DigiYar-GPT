@@ -40,10 +40,17 @@
   }
   function apiUrl(action) { return SESSION_API + '?action=' + encodeURIComponent(action); }
   async function request(action, body, method) {
-    if (!/\.vercel\.app$/i.test(String(root.location && root.location.hostname || ''))) {
-      var unsupported = new Error('cookie_auth_requires_vercel_origin');
-      unsupported.code = unsupported.message;
-      throw unsupported;
+    var hostname = String(root.location && root.location.hostname || '').toLowerCase();
+    if (/(^|\.)(github\.io|pages\.dev)$/.test(hostname)) {
+      var current = root.location || {};
+      var target = 'https://digi-yar-core.vercel.app/' +
+        (String(current.search || '').replace(/^\?/, '?')) +
+        (String(current.hash || '').replace(/^#/, '#'));
+      if (typeof current.replace === 'function') current.replace(target);
+      else current.href = target;
+      var redirecting = new Error('auth_redirecting');
+      redirecting.code = redirecting.message;
+      throw redirecting;
     }
     var verb = method || 'POST';
     var response = await root.fetch(apiUrl(action), {
@@ -155,7 +162,7 @@
       auth_backend_not_configured: 'تنظیمات اتصال احراز هویت هنوز در Vercel تکمیل نشده است.',
       auth_service_unavailable: 'سرویس احراز هویت فعلاً پاسخ‌گو نیست.',
       origin_not_allowed: 'این دامنه هنوز برای احراز هویت مجاز نشده است.',
-      cookie_auth_requires_vercel_origin: 'برای ورود امن، نسخهٔ دیجی‌یار را از دامنهٔ Vercel باز کن.',
+      auth_redirecting: '',
       refresh_coordination_unavailable: 'مرورگر امکان هماهنگی امن تمدید نشست را ندارد؛ صفحه را دوباره بارگذاری کن.'
     };
     return messages[code] || 'انجام درخواست ناموفق بود. دوباره تلاش کن.';
@@ -225,7 +232,8 @@
           setStatus(container, 'رمز عبور تغییر کرد. اکنون با رمز جدید وارد شو.', false);
         }
       } catch (error) {
-        setStatus(container, error.code === 'password_mismatch' ? 'تکرار رمز عبور با رمز اصلی یکسان نیست.' : messageFor(error.code || error.message), true);
+        var errorMessage = error.code === 'password_mismatch' ? 'تکرار رمز عبور با رمز اصلی یکسان نیست.' : messageFor(error.code || error.message);
+        if (errorMessage) setStatus(container, errorMessage, true);
       } finally {
         if (submit && submit.isConnected) submit.disabled = false;
       }
