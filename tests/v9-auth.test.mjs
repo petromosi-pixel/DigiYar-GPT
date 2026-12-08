@@ -229,6 +229,22 @@ test('GitHub Pages entry automatically redirects to the canonical Vercel app', a
   assert.equal(fetched, false);
 });
 
+test('Cloudflare Pages entry automatically redirects to the canonical Vercel app', async () => {
+  let redirectedTo = '';
+  let fetched = false;
+  const { api, root } = createCookieClient({
+    fetchImpl: async () => {
+      fetched = true;
+      return { ok: true, status: 200, json: async () => ({ signedIn: false, user: null }) };
+    }
+  });
+  root.location.hostname = 'digi-yar-core.pages.dev';
+  root.location.replace = url => { redirectedTo = url; };
+  await assert.rejects(api.refresh(), /auth_redirecting/);
+  assert.equal(redirectedTo, 'https://digi-yar-core.vercel.app/');
+  assert.equal(fetched, false);
+});
+
 test('cookie auth broadcasts only actual state changes and does not create cross-tab event loops', async () => {
   const { api, events } = createCookieClient();
   await api.refresh();
