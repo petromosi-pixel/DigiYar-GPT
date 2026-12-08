@@ -121,3 +121,17 @@ This bridge reduces token exposure duration but cannot make the initial fragment
 **Recommended:** staged HttpOnly-cookie BFF using the existing Supabase Auth project and existing Vercel API routes.
 
 **Not recommended now:** switching to Better Auth/Clerk/Auth0, introducing a new session database, adding Redis solely for refresh locking, or changing payment/subscription schema. These increase migration surface and cost without solving a demonstrated requirement better than the staged BFF approach.
+
+
+## Implementation update — 2026-12-04
+
+The review branch `v9-cookie-auth-phase3` implements the browser-side HttpOnly cookie migration described above:
+
+- `js/v9-auth.js` no longer persists Supabase access or refresh tokens in browser storage and calls the same-origin cookie-session endpoint.
+- Recovery credentials from the Supabase URL fragment are posted to the same-origin establish endpoint in memory, then the fragment is removed from browser history.
+- Password recovery and password update are handled server-side by `api/auth/session.js`.
+- Membership access, wallet, payment instructions, card-transfer, wallet checkout, and membership checkout browser calls use same-origin cookies.
+- The shared membership authentication helper already validates cookie sessions server-side and retains Bearer compatibility temporarily.
+- Refresh requests are serialized across tabs with Web Locks. If safe coordination is unavailable, the client does not initiate a competing refresh and preserves a recoverable in-memory state.
+
+This is a Preview review branch only. CI suites and real Supabase Preview acceptance remain release gates. The legacy bearer endpoint is intentionally retained until rollout acceptance; Production, Supabase schema, paid services, and service-role credentials are unchanged.

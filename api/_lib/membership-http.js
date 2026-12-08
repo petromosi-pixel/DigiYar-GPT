@@ -35,11 +35,11 @@ function send(res, status, payload) {
 function adminHeaders(serviceKey, extra) {
   return Object.assign({ apikey: serviceKey, Authorization: 'Bearer ' + serviceKey, 'Content-Type': 'application/json' }, extra || {});
 }
-async function getAuthenticatedUser(req, env = process.env) {
+async function getAuthenticatedUser(req, env = process.env, options = {}) {
   const supabaseUrl = String(env.SUPABASE_URL || '').replace(/\/$/, '');
   const anonKey = env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY;
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !anonKey || !serviceKey) {
+  if (!supabaseUrl || !anonKey || (options.requireServiceKey !== false && !serviceKey)) {
     throw Object.assign(new Error('membership_backend_unavailable'), { status: 503 });
   }
 

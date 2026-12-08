@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172b4d">
+  <meta name="robots" content="noindex,nofollow">
+  <title>مدیریت پرداخت‌ها | دیجی‌یار</title>
+  <link rel="stylesheet" href="css/billing-admin.css?v=1.0.0">
+</head>
+<body>
+  <main class="admin-shell">
+    <header class="admin-header">
+      <a class="brand" href="./" aria-label="بازگشت به دیجی‌یار">✦ <span>دیجی‌یار</span></a>
+      <div><p class="eyebrow">پنل داخلی</p><h1>مدیریت پرداخت‌ها</h1></div>
+      <button id="refreshButton" class="button secondary" type="button">به‌روزرسانی</button>
+    </header>
+
+    <section id="authState" class="notice" role="status" aria-live="polite">در حال بررسی نشست و سطح دسترسی…</section>
+    <section id="adminContent" hidden>
+      <div class="summary-grid">
+        <article class="summary-card"><span>در انتظار بررسی</span><strong id="pendingCount">۰</strong></article>
+        <article class="summary-card"><span>رویدادهای ثبت‌شده</span><strong id="historyCount">۰</strong></article>
+        <article class="summary-card"><span>وضعیت اتصال</span><strong id="connectionState">آماده</strong></article>
+      </div>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">صف بررسی</p><h2>درخواست‌های در انتظار</h2></div><span class="count" id="pendingLabel">۰ درخواست</span></div>
+        <div id="pendingList" class="request-list"><p class="empty-state">در حال دریافت اطلاعات…</p></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">ردپای مدیریتی</p><h2>تاریخچهٔ اقدامات</h2></div><span class="count">۱۰۰ رویداد اخیر</span></div>
+        <div id="historyList" class="history-list"><p class="empty-state">در حال دریافت تاریخچه…</p></div>
+      </section>
+      <p class="security-note">این صفحه فقط رابط مدیریتی است. مجوز هر درخواست در سرور بررسی می‌شود؛ مخفی‌بودن صفحه به‌تنهایی کنترل دسترسی محسوب نمی‌شود.</p>
+    </section>
+  </main>
+  <script defer src="js/v9-auth.js?v=9.0.0-email-auth.1"></script>
+  <script defer src="js/billing-admin.js?v=1.0.0"></script>
+</body>
+</html>

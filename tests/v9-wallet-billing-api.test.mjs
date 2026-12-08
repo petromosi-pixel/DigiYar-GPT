@@ -133,11 +133,13 @@ test('pricing admin rejects non-admin users before touching billing data', async
 test('pricing admin writes database pricing only for the allowlisted admin', async()=>{
   await withEnv(async(url,options)=>{
     if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>admin};
-    assert.equal(rpcName(url),'billing_set_pricing');
+    assert.equal(String(url),'https://sample.supabase.co/functions/v1/digiyar-billing-admin/pricing');
+    assert.equal(options.method,'POST');
+    assert.equal(options.headers.Authorization,'Bearer preview-token');
     const body=JSON.parse(options.body);
-    assert.equal(body.p_admin_user_id,admin.id); assert.equal(body.p_monthly_price_toman,230000);
-    assert.deepEqual(body.p_discount_rules,{'1':0,'3':8,'6':15,'9':21,'12':28});
-    return {ok:true,json:async()=>({updated:true})};
+    assert.equal(body.planId,'professional'); assert.equal(body.monthlyPriceToman,230000);
+    assert.deepEqual(body.discountRules,{'1':0,'3':8,'6':15,'9':21,'12':28});
+    return {ok:true,json:async()=>({success:true,result:{updated:true}})};
   },async()=>{
     const res=responseRecorder();
     await billingApi(req('POST',{planId:'professional',monthlyPriceToman:230000,discountRules:{'1':0,'3':8,'6':15,'9':21,'12':28}},admin.email,'/api/billing/admin/pricing'),res);
@@ -145,13 +147,69 @@ test('pricing admin writes database pricing only for the allowlisted admin', asy
   });
 });
 
+test('admin review GET returns pending requests and real audit events to allowlisted admins only', async()=>{
+  await withEnv(async(url)=>{
+    const value=String(url);
+    if(value.endsWith('/auth/v1/user')) return {ok:true,json:async()=>admin};
+    assert.equal(value,'https://sample.supabase.co/functions/v1/digiyar-billing-admin/review');
+    assert.equal(value.includes('/rest/v1/'),false);
+    return {ok:true,json:async()=>({requests:[{id:'pending-1',status:'pending_review'}],history:[{id:'event-1',event_type:'manual_transfer_rejected'}]})};
+    throw new Error('unexpected_fetch:'+value);
+  },async()=>{
+    const res=responseRecorder();
+    await billingApi(req('GET',{},admin.email,'/api/billing/admin/review'),res);
+    assert.equal(res.statusCode,200);
+    assert.equal(res.body.requests.length,1);
+    assert.equal(res.body.history.length,1);
+    assert.equal(res.body.history[0].event_type,'manual_transfer_rejected');
+    assert.match(res.headers['cache-control'],/no-store/);
+  });
+});
+
+test('billing admin denies non-admin identity before requiring privileged backend key', async()=>{
+  await withEnv(async(url)=>{
+    if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>user};
+    throw new Error('unexpected_fetch:'+url);
+  },async()=>{
+    const res=responseRecorder();
+    await billingApi(req('GET',{},user.email,'/api/billing/admin/review'),res);
+    assert.equal(res.statusCode,403);
+    assert.equal(res.body.error,'admin_access_required');
+  },{SUPABASE_SERVICE_ROLE_KEY:''});
+});
+
+test('billing admin proxy no longer requires a Vercel service-role key because the Edge Function owns privileged access', async()=>{
+  await withEnv(async(url,options)=>{
+    if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>admin};
+    assert.equal(String(url),'https://sample.supabase.co/functions/v1/digiyar-billing-admin/review');
+    assert.equal(options.headers.Authorization,'Bearer preview-token');
+    return {ok:true,json:async()=>({requests:[],history:[]})};
+  },async()=>{
+    const res=responseRecorder();
+    await billingApi(req('GET',{},admin.email,'/api/billing/admin/review'),res);
+    assert.equal(res.statusCode,200);
+    assert.deepEqual(res.body,{requests:[],history:[]});
+  },{SUPABASE_SERVICE_ROLE_KEY:''});
+});
+
+test('billing admin requires a reason before rejecting a payment request', async()=>{
+  await withEnv(authFetch(admin),async()=>{
+    const res=responseRecorder();
+    await billingApi(req('POST',{requestId:'33333333-3333-4333-8333-333333333333',approve:false},admin.email,'/api/billing/admin/review'),res);
+    assert.equal(res.statusCode,400);
+    assert.equal(res.body.error,'rejection_reason_required');
+  });
+});
+
 test('admin review is tied to verified admin identity and calls the approval RPC', async()=>{
   await withEnv(async(url,options)=>{
     if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>admin};
-    assert.equal(rpcName(url),'billing_review_manual_transfer');
+    assert.equal(String(url),'https://sample.supabase.co/functions/v1/digiyar-billing-admin/review');
+    assert.equal(options.method,'POST');
+    assert.equal(options.headers.Authorization,'Bearer preview-token');
     const body=JSON.parse(options.body);
-    assert.equal(body.p_admin_user_id,admin.id); assert.equal(body.p_approve,true);
-    return {ok:true,json:async()=>({reviewed:true,approved:true})};
+    assert.equal(body.requestId,'33333333-3333-4333-8333-333333333333'); assert.equal(body.approve,true);
+    return {ok:true,json:async()=>({success:true,result:{reviewed:true,approved:true}})};
   },async()=>{
     const res=responseRecorder();
     await billingApi(req('POST',{requestId:'33333333-3333-4333-8333-333333333333',approve:true},admin.email,'/api/billing/admin/review'),res);

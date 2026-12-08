@@ -160,13 +160,15 @@ test('status validates the cookie with Supabase and returns only a sanitized use
   assert.equal(JSON.stringify(res.body).includes('valid-access'), false);
 });
 
-test('status clears confirmed invalid access cookies but preserves them on transient failure', async () => {
+test('status clears only a confirmed invalid access cookie and preserves refresh credentials', async () => {
   const invalid = await invoke({
     method: 'GET', action: 'status', cookie: '__Host-dy_access=expired',
     fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) })
   });
   assert.equal(invalid.body.signedIn, false);
-  assert.equal(cookies(invalid).length, 2);
+  assert.equal(cookies(invalid).length, 1);
+  assert.match(cookies(invalid)[0], /^__Host-dy_access=/);
+  assert.match(cookies(invalid)[0], /Max-Age=0/);
   const temporary = await invoke({
     method: 'GET', action: 'status', cookie: '__Host-dy_access=maybe-valid',
     fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({}) })
@@ -198,4 +200,51 @@ test('session establish rotates and verifies that both supplied tokens belong to
   assert.equal(res.statusCode, 401);
   assert.equal(res.body.error, 'session_pair_mismatch');
   assert.equal(cookies(res).length, 0);
+});
+
+
+test('status is read-only and preserves the refresh cookie when access cookie is missing', async () => {
+  const res = await invoke({
+    method: 'GET', action: 'status', cookie: '__Host-dy_refresh=refresh-only',
+    fetchImpl: async () => { throw new Error('status must not refresh'); }
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.signedIn, false);
+  assert.equal(cookies(res).length, 0);
+});
+
+test('password recovery sends a same-origin Supabase recovery request without exposing tokens', async () => {
+  let requestedUrl = '';
+  const res = await invoke({
+    action: 'recover', body: { email: 'user@example.com' },
+    fetchImpl: async (url) => {
+      requestedUrl = String(url);
+      return { ok: true, status: 200, json: async () => ({}) };
+    }
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+  assert.match(requestedUrl, /\/auth\/v1\/recover\?redirect_to=/);
+  assert.equal(cookies(res).length, 0);
+});
+
+test('password update requires a valid access cookie and clears the session only after success', async () => {
+  let passwordUpdateSeen = false;
+  const res = await invoke({
+    action: 'update-password',
+    cookie: '__Host-dy_access=valid-access',
+    body: { password: 'new-secure-password' },
+    fetchImpl: async (url, options = {}) => {
+      if (String(url).endsWith('/auth/v1/user') && options.method === 'PUT') {
+        passwordUpdateSeen = options.headers.Authorization === 'Bearer valid-access';
+        return { ok: true, status: 200, json: async () => ({ id: 'user-1' }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ id: 'user-1', email: 'user@example.com' }) };
+    }
+  });
+  assert.equal(passwordUpdateSeen, true);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+  assert.equal(cookies(res).length, 2);
+  assert.match(cookies(res)[0], /Max-Age=0/);
 });
