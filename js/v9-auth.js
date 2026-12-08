@@ -41,7 +41,7 @@
   function apiUrl(action) { return SESSION_API + '?action=' + encodeURIComponent(action); }
   async function request(action, body, method) {
     var hostname = String(root.location && root.location.hostname || '').toLowerCase();
-    if (/(^|\.)github\.io$/.test(hostname)) {
+    if (/(^|\.)(github\.io|pages\.dev)$/.test(hostname)) {
       var current = root.location || {};
       var target = 'https://digi-yar-core.vercel.app/' +
         (String(current.search || '').replace(/^\?/, '?')) +
