@@ -198,10 +198,35 @@ test('cookie auth preserves the last in-memory session when status fails tempora
   assert.equal(api.getState().signedIn, true);
 });
 
-test('cookie auth refuses to run on the cross-site GitHub Pages origin', async () => {
-  const { api, root } = createCookieClient();
+test('cookie auth supports a same-origin custom domain', async () => {
+  let requested = false;
+  const { api, root } = createCookieClient({
+    fetchImpl: async () => {
+      requested = true;
+      return { ok: true, status: 200, json: async () => ({ signedIn: false, user: null }) };
+    }
+  });
+  root.location.hostname = 'app.example.com';
+  await api.refresh();
+  assert.equal(requested, true);
+});
+
+test('GitHub Pages entry automatically redirects to the canonical Vercel app', async () => {
+  let redirectedTo = '';
+  let fetched = false;
+  const { api, root } = createCookieClient({
+    fetchImpl: async () => {
+      fetched = true;
+      return { ok: true, status: 200, json: async () => ({ signedIn: false, user: null }) };
+    }
+  });
   root.location.hostname = 'petromosi-pixel.github.io';
-  await assert.rejects(api.refresh(), /cookie_auth_requires_vercel_origin/);
+  root.location.search = '?source=github';
+  root.location.hash = '#auth=recovery';
+  root.location.replace = url => { redirectedTo = url; };
+  await assert.rejects(api.refresh(), /auth_redirecting/);
+  assert.equal(redirectedTo, 'https://digi-yar-core.vercel.app/?source=github#auth=recovery');
+  assert.equal(fetched, false);
 });
 
 test('cookie auth broadcasts only actual state changes and does not create cross-tab event loops', async () => {
