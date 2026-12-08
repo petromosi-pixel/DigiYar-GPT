@@ -1,4 +1,5 @@
 name: Hooshyar V9 assistant contract
+# Re-trigger after the GitHub Actions service incident on 2026-12-07.
 
 on:
   pull_request:
