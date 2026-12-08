@@ -232,7 +232,8 @@
           setStatus(container, 'رمز عبور تغییر کرد. اکنون با رمز جدید وارد شو.', false);
         }
       } catch (error) {
-        var errorMessage = error.code === 'password_mismatch' ? 'تکرار رمز عبور با رمز اصلی یکسان نیست.' : messageFor(error.code || error.message);\n        if (errorMessage) setStatus(container, errorMessage, true);
+        var errorMessage = error.code === 'password_mismatch' ? 'تکرار رمز عبور با رمز اصلی یکسان نیست.' : messageFor(error.code || error.message);
+        if (errorMessage) setStatus(container, errorMessage, true);
       } finally {
         if (submit && submit.isConnected) submit.disabled = false;
       }
