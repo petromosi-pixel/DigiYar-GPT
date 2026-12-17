@@ -36,8 +36,8 @@ module.exports = async function authHandler(req, res) {
     res.setHeader('Access-Control-Max-Age', '86400');
     return res.status(204).end();
   }
-  const action = String(req.query && req.query.action || '');
-  if (action === 'google') {
+  const routeAction = String(req.query && req.query.action || '');
+  if (routeAction === 'google') {
     if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed' });
     const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
     const apiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
