@@ -54,7 +54,9 @@ module.exports = async function authHandler(req, res) {
     url.searchParams.set('scopes', 'openid email profile');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Cache-Control', 'no-store, max-age=0');
-    return res.redirect(302, url.toString());
+    res.statusCode = 302;
+    res.setHeader('Location', url.toString());
+    return res.end();
   }
   if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
 
