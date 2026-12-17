@@ -3,7 +3,7 @@
 const { applyCors, send, getAuthenticatedUser, readCookie } = require('../_lib/membership-http');
 
 function accessTokenFor(req) {
-  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   return match ? match[1].trim() : readCookie(req.headers.cookie, '__Host-dy_access');
 }
 
