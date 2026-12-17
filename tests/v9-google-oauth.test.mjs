@@ -10,7 +10,7 @@ test('Google OAuth route redirects to Supabase Google provider with production c
  try{
   const res=response();handler({method:'GET',query:{action:'google'},headers:{host:'digi-yar-core.vercel.app',origin:'https://digi-yar-core.vercel.app'}},res);
   assert.equal(res.statusCode,302);
-  const target=new URL(res.location);
+  const target=new URL(res.headers.location);
   assert.equal(target.origin,'https://sample.supabase.co');
   assert.equal(target.pathname,'/auth/v1/authorize');
   assert.equal(target.searchParams.get('provider'),'google');
