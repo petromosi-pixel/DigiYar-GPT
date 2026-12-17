@@ -4,7 +4,7 @@ const PRODUCTION_ORIGIN = 'https://digi-yar-core.vercel.app';
 
 module.exports = function googleOAuth(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'method_not_allowed' });
-  const base = String(process.env.SUPABASE_URL || '').replace(/\\/$/, '');
+  const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const apiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!base || !apiKey) return res.status(503).json({ error: 'auth_backend_not_configured' });
 
