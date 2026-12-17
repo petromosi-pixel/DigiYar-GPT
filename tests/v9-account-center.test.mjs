@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const account = fs.readFileSync('js/v8-account-page.js', 'utf8');
 const menu = fs.readFileSync('js/v8-menu-page.js', 'utf8');
+assert.match(account, /fetch\('\/api\/account\/profile'/, 'profile form must read the authenticated server profile');
+assert.match(account, /method:'PATCH'/, 'profile form must persist changes through the authenticated API');
 assert.match(account, /data-auth-refresh/, 'security tab must expose manual session refresh');
 assert.match(account, /DigiYarAuth\.refresh\(\)/, 'security refresh must call the auth session refresh API');
 assert.match(account, /fetch\('\/api\/billing\/wallet'/, 'finance tab must use the authenticated wallet endpoint');
