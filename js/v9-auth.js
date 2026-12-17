@@ -189,11 +189,11 @@
     } else if (recoveryMode) {
       container.innerHTML = '<h2>بازیابی رمز عبور</h2><p class="dyac-note">لینک بازیابی را از ایمیلت باز کن تا بتوانی رمز جدید تعیین کنی.</p><p class="dyac-auth-status" data-auth-status role="status"></p><button type="button" class="dyac-auth-link" data-auth-mode="login">بازگشت به ورود</button>';
     } else if (view === 'signup') {
-      container.innerHTML = '<h2>ساخت حساب کاربری</h2><form class="dyac-auth-form" data-auth-form="signup"><label>نام و نام خانوادگی<input name="fullName" type="text" maxlength="100" autocomplete="name"></label><label>ایمیل<input name="email" type="email" autocomplete="email" required></label><label>رمز عبور<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label><button class="dyac-primary" type="submit">ثبت‌نام</button></form><button type="button" class="dyac-auth-link" data-auth-mode="login">قبلاً حساب ساخته‌ای؟ ورود</button><p class="dyac-auth-status" data-auth-status role="status"></p>';
+      container.innerHTML = '<h2>ساخت حساب کاربری</h2><button type="button" class="dyac-primary" data-auth-google>ثبت‌نام با حساب Google</button><form class="dyac-auth-form" data-auth-form="signup"><label>نام و نام خانوادگی<input name="fullName" type="text" maxlength="100" autocomplete="name"></label><label>ایمیل<input name="email" type="email" autocomplete="email" required></label><label>رمز عبور<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label><button class="dyac-primary" type="submit">ثبت‌نام با ایمیل</button></form><button type="button" class="dyac-auth-link" data-auth-mode="login">قبلاً حساب ساخته‌ای؟ ورود</button><p class="dyac-auth-status" data-auth-status role="status"></p>';
     } else if (view === 'recover') {
       container.innerHTML = '<h2>بازیابی رمز عبور</h2><form class="dyac-auth-form" data-auth-form="recover"><label>ایمیل حساب<input name="email" type="email" autocomplete="email" required></label><button class="dyac-primary" type="submit">ارسال لینک بازیابی</button></form><button type="button" class="dyac-auth-link" data-auth-mode="login">بازگشت به ورود</button><p class="dyac-auth-status" data-auth-status role="status"></p>';
     } else {
-      container.innerHTML = '<h2>ورود به حساب کاربری</h2><form class="dyac-auth-form" data-auth-form="login"><label>ایمیل<input name="email" type="email" autocomplete="email" required></label><label>رمز عبور<input name="password" type="password" minlength="8" maxlength="72" autocomplete="current-password" required></label><button class="dyac-primary" type="submit">ورود</button></form><div class="dyac-auth-actions"><button type="button" class="dyac-auth-link" data-auth-mode="signup">ساخت حساب جدید</button><button type="button" class="dyac-auth-link" data-auth-mode="recover">فراموشی رمز عبور</button></div><p class="dyac-auth-status" data-auth-status role="status"></p>';
+      container.innerHTML = '<h2>ورود به حساب کاربری</h2><button type="button" class="dyac-primary" data-auth-google>ورود با حساب Google</button><p class="dyac-note">برای ورود با Gmail، حساب Google خود را در صفحهٔ رسمی گوگل انتخاب کن.</p><form class="dyac-auth-form" data-auth-form="login"><label>ایمیل<input name="email" type="email" autocomplete="email" required></label><label>رمز عبور<input name="password" type="password" minlength="8" maxlength="72" autocomplete="current-password" required></label><button class="dyac-primary" type="submit">ورود با ایمیل</button></form><div class="dyac-auth-actions"><button type="button" class="dyac-auth-link" data-auth-mode="signup">ساخت حساب جدید</button><button type="button" class="dyac-auth-link" data-auth-mode="recover">فراموشی رمز عبور</button></div><p class="dyac-auth-status" data-auth-status role="status"></p>';
     }
   }
   function render(container) {
@@ -239,6 +239,13 @@
       }
     });
     container.addEventListener('click', async function (event) {
+      var googleButton = event.target.closest('[data-auth-google]');
+      if (googleButton) {
+        googleButton.disabled = true;
+        googleButton.textContent = 'در حال انتقال به Google…';
+        root.location.assign('/api/auth/google');
+        return;
+      }
       var mode = event.target.closest('[data-auth-mode]');
       if (!mode) return;
       var next = mode.getAttribute('data-auth-mode');
