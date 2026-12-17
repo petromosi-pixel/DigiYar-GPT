@@ -58,7 +58,8 @@ body.v6-dark #dyMenuPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:#20
  document.addEventListener('click',e=>{
   const menu=e.target.closest('#v6FooterNav [data-v6-action="menu"]');if(menu){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();openMenu();return}
   if(page.hidden)return;
-  if(e.target.closest('[data-wallet-refresh]')){loadWalletMenu();return}\n  const target=e.target.closest('[data-page]');if(target){e.preventDefault();e.stopPropagation();if(target.dataset.page==='pricewatch')e.stopImmediatePropagation();open(target.dataset.page);return}
+  if(e.target.closest('[data-wallet-refresh]')){loadWalletMenu();return}
+  const target=e.target.closest('[data-page]');if(target){e.preventDefault();e.stopPropagation();if(target.dataset.page==='pricewatch')e.stopImmediatePropagation();open(target.dataset.page);return}
   if(e.target.closest('[data-close]')){close();return}
   if(e.target.closest('[data-home]')){close();window.scrollTo({top:0,behavior:'smooth'})}
  },true);
