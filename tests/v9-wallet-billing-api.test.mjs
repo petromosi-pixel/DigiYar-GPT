@@ -61,16 +61,31 @@ function authFetch(who=user) {
 }
 function rpcName(url) { return String(url).split('/rpc/')[1]; }
 
-test('wallet summary returns only the authenticated user wallet and recent ledger', async()=>{
+test('wallet summary uses the verified user token and a user-scoped RPC with no caller-supplied user id', async()=>{
   await withEnv(async(url,options)=>{
-    if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>user};
-    assert.equal(rpcName(url),'billing_wallet_summary');
-    assert.equal(JSON.parse(options.body).p_user_id,user.id);
+    if(String(url).endsWith('/auth/v1/user')) {
+      assert.equal(options.headers.Authorization,'Bearer preview-token');
+      return {ok:true,json:async()=>user};
+    }
+    assert.equal(String(url),'https://sample.supabase.co/rest/v1/rpc/billing_wallet_summary');
+    assert.equal(options.method,'POST');
+    assert.deepEqual(JSON.parse(options.body),{});
+    assert.equal(options.headers.apikey,'anon-test');
+    assert.equal(options.headers.Authorization,'Bearer preview-token');
     return {ok:true,json:async()=>({balance_toman:76500,entries:[{amount_toman:76500}]})};
   },async()=>{
     const res=responseRecorder(); await billingApi(req(),res);
     assert.equal(res.statusCode,200); assert.equal(res.body.balanceToman,76500);
     assert.equal(res.body.entries.length,1); assert.match(res.headers['cache-control'],/no-store/);
+  });
+});
+
+test('wallet summary rejects unauthenticated requests before calling the database', async()=>{
+  await withEnv(async()=>{ throw new Error('database_must_not_be_called'); },async()=>{
+    const request=req(); request.headers.cookie='';
+    const res=responseRecorder(); await billingApi(request,res);
+    assert.equal(res.statusCode,401);
+    assert.equal(res.body.error,'authentication_required');
   });
 });
 
