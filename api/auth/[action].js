@@ -36,6 +36,26 @@ module.exports = async function authHandler(req, res) {
     res.setHeader('Access-Control-Max-Age', '86400');
     return res.status(204).end();
   }
+  const action = String(req.query && req.query.action || '');
+  if (action === 'google') {
+    if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed' });
+    const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
+    const apiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!base || !apiKey) return send(res, 503, { error: 'auth_backend_not_configured' });
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+    let originHost = '';
+    try { originHost = new URL(origin).hostname.toLowerCase(); } catch (_) {}
+    const isProduction = host === 'digi-yar-core.vercel.app' || originHost === 'digi-yar-core.vercel.app';
+    const previewPattern = /^digi-yar-core-[a-z0-9-]+-digi-yar\.vercel\.app$/i;
+    if (!isProduction && !previewPattern.test(host) && !previewPattern.test(originHost)) return send(res, 403, { error: 'origin_not_allowed' });
+    const url = new URL(base + '/auth/v1/authorize');
+    url.searchParams.set('provider', 'google');
+    url.searchParams.set('redirect_to', PRODUCTION_ORIGIN + '/');
+    url.searchParams.set('scopes', 'openid email profile');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    return res.redirect(302, url.toString());
+  }
   if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
 
   const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
