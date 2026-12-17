@@ -22,3 +22,4 @@ test('Google OAuth route rejects unknown hosts',()=>{
  const res=response();handler({method:'GET',headers:{host:'evil.example',origin:'https://evil.example'}},res);
  assert.equal(res.statusCode,403);
 });
+
