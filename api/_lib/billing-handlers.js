@@ -9,8 +9,18 @@ async function walletSummary(req, res) {
   if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Max-Age', '86400'); return res.status(204).end(); }
   if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed' });
   try {
-    const context = await getAuthenticatedUser(req);
-    const result = await supabaseRpc(context.supabaseUrl, context.serviceKey, 'billing_wallet_summary', { p_user_id: context.user.id });
+    const context = await getAuthenticatedUser(req, process.env, { requireServiceKey: false });
+    const authorization = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
+    const accessToken = authorization ? authorization[1].trim() : readCookie(req.headers.cookie, '__Host-dy_access');
+    if (!accessToken) return send(res, 401, { error: 'authentication_required' });
+    const response = await fetch(context.supabaseUrl + '/rest/v1/rpc/billing_wallet_summary', {
+      method: 'POST',
+      headers: { apikey: context.anonKey, Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(12000)
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw Object.assign(new Error('wallet_summary_failed'), { status: response.status });
     const data = Array.isArray(result) ? result[0] : result;
     return send(res, 200, { userId: context.user.id, balanceToman: Number(data && data.balance_toman || 0),
       entries: Array.isArray(data && data.entries) ? data.entries : [] });
@@ -142,7 +152,7 @@ async function publicPricing(req, res) {
 }
 
 async function callBillingAdminEdge(context, req, route, payload) {
-  const bearer = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  const bearer = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   const accessToken = bearer ? bearer[1].trim() : readCookie(req.headers.cookie, '__Host-dy_access');
   if (!accessToken) throw Object.assign(new Error('authentication_required'), { status: 401 });
   const response = await fetch(context.supabaseUrl + '/functions/v1/digiyar-billing-admin/' + route, {
