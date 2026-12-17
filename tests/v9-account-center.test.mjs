@@ -1,6 +1,5 @@
-'use strict';
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
 const account = fs.readFileSync('js/v8-account-page.js', 'utf8');
 const menu = fs.readFileSync('js/v8-menu-page.js', 'utf8');
 assert.match(account, /fetch\('\/api\/account\/profile'/, 'profile form must read the authenticated server profile');
