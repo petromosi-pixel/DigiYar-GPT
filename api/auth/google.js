@@ -10,9 +10,11 @@ module.exports = function googleOAuth(req, res) {
 
   const origin = String(req.headers.origin || '');
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
-  const isProduction = host === 'digi-yar-core.vercel.app' || origin === PRODUCTION_ORIGIN;
+  let originHost = '';
+  try { originHost = new URL(origin).hostname.toLowerCase(); } catch (_) {}
+  const isProduction = host === 'digi-yar-core.vercel.app' || originHost === 'digi-yar-core.vercel.app';
   const isPreview = /^digi-yar-core-[a-z0-9-]+-digi-yar\\.vercel\\.app$/i.test(host) ||
-    /^https:\\/\\/digi-yar-core-[a-z0-9-]+-digi-yar\\.vercel\\.app$/i.test(origin);
+    /^digi-yar-core-[a-z0-9-]+-digi-yar\\.vercel\\.app$/i.test(originHost);
   if (!isProduction && !isPreview) return res.status(403).json({ error: 'origin_not_allowed' });
 
   const callback = PRODUCTION_ORIGIN + '/';
