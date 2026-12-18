@@ -196,7 +196,7 @@
     } else if (recoveryMode) {
       container.innerHTML = '<h2>بازیابی رمز عبور</h2><p class="dyac-note">لینک بازیابی را از ایمیلت باز کن تا بتوانی رمز جدید تعیین کنی.</p><p class="dyac-auth-status" data-auth-status role="status"></p><button type="button" class="dyac-auth-link" data-auth-mode="login">بازگشت به ورود</button>';
     } else if (view === 'signup') {
-      container.innerHTML = '<h2>ساخت حساب کاربری</h2><button type="button" class="dyac-primary" data-auth-google>ثبت‌نام با حساب Google</button><form class="dyac-auth-form" data-auth-form="signup"><label>نام و نام خانوادگی<input name="fullName" type="text" maxlength="100" autocomplete="name"></label><label>ایمیل<input name="email" type="email" autocomplete="email" required></label><label>رمز عبور<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label><button class="dyac-primary" type="submit">ثبت‌نام با ایمیل</button></form><button type="button" class="dyac-auth-link" data-auth-mode="login">قبلاً حساب ساخته‌ای؟ ورود</button><p class="dyac-auth-status" data-auth-status role="status"></p>';
+      container.innerHTML = '<h2>ساخت حساب کاربری</h2><button type="button" class="dyac-primary" data-auth-google>ثبت‌نام با حساب Google</button><form class="dyac-auth-form" data-auth-form="signup"><label>نام و نام خانوادگی<input name="fullName" type="text" maxlength="100" autocomplete="name" required></label><label>شماره موبایل<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required></label><label>تاریخ تولد<input name="birthDate" type="text" placeholder="مثلاً ۱۳۷۰/۰۵/۱۲" autocomplete="bday"></label><label>ایمیل<input name="email" type="email" autocomplete="email" required></label><label>رمز عبور<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label><button class="dyac-primary" type="submit">ثبت‌نام با ایمیل</button></form><button type="button" class="dyac-auth-link" data-auth-mode="login">قبلاً حساب ساخته‌ای؟ ورود</button><p class="dyac-auth-status" data-auth-status role="status"></p>';
     } else if (view === 'recover') {
       container.innerHTML = '<h2>بازیابی رمز عبور</h2><form class="dyac-auth-form" data-auth-form="recover"><label>ایمیل حساب<input name="email" type="email" autocomplete="email" required></label><button class="dyac-primary" type="submit">ارسال لینک بازیابی</button></form><button type="button" class="dyac-auth-link" data-auth-mode="login">بازگشت به ورود</button><p class="dyac-auth-status" data-auth-status role="status"></p>';
     } else {
@@ -222,7 +222,7 @@
           if (!login.signedIn) throw Object.assign(new Error('invalid_login_response'), { code: 'invalid_login_response' });
           setState(login); recoveryMode = false; paint(container); setStatus(container, 'با موفقیت وارد حساب شدی.', false);
         } else if (action === 'signup') {
-          var signup = await request('signup', { email: data.get('email'), password: data.get('password'), fullName: data.get('fullName') });
+          var signup = await request('signup', { email: data.get('email'), password: data.get('password'), fullName: data.get('fullName'), phone: data.get('phone'), birthDate: data.get('birthDate') });
           if (signup.signedIn && signup.user) {
             setState(signup); recoveryMode = false; paint(container); setStatus(container, 'حساب ساخته شد و وارد شدی.', false);
           } else {
@@ -256,6 +256,10 @@
       var mode = event.target.closest('[data-auth-mode]');
       if (!mode) return;
       var next = mode.getAttribute('data-auth-mode');
+      if (next === 'signup') {
+        try { root.dispatchEvent(new root.CustomEvent('digiyar:open-signup')); } catch (_) {}
+        return;
+      }
       if (next === 'logout') {
         try {
           await request('logout', {});
