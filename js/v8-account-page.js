@@ -3,12 +3,14 @@
 'use strict';
 const PROFILE_KEYS=['digiyar-account-profile-v1','digiyar-v5-profile'];
 const ADDRESS_KEY='digiyar-account-addresses-v1';
+function activeUserId(){const s=window.DigiYarAuth&&window.DigiYarAuth.getState?window.DigiYarAuth.getState():null;return s&&s.signedIn&&s.userId?String(s.userId):'';}
+function scopedKey(key){const id=activeUserId();return id?key+':'+id:key;}
 const $=(s,r=document)=>r.querySelector(s);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function readProfile(){for(const k of PROFILE_KEYS){try{const p=JSON.parse(localStorage.getItem(k)||'null');if(p&&typeof p==='object')return p}catch(e){}}return{}}
-function saveProfile(p){PROFILE_KEYS.forEach(k=>localStorage.setItem(k,JSON.stringify(p)))}
-function readAddresses(){try{const a=JSON.parse(localStorage.getItem(ADDRESS_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
-function saveAddresses(a){localStorage.setItem(ADDRESS_KEY,JSON.stringify(a))}
+function readProfile(){if(!activeUserId())return{};for(const k of PROFILE_KEYS){try{const p=JSON.parse(localStorage.getItem(scopedKey(k))||'null');if(p&&typeof p==='object')return p}catch(e){}}return{}}
+function saveProfile(p){if(!activeUserId())return;PROFILE_KEYS.forEach(k=>localStorage.setItem(scopedKey(k),JSON.stringify(p)))}
+function readAddresses(){if(!activeUserId())return[];try{const a=JSON.parse(localStorage.getItem(scopedKey(ADDRESS_KEY))||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function saveAddresses(a){if(activeUserId())localStorage.setItem(scopedKey(ADDRESS_KEY),JSON.stringify(a))}
 function mount(){
  if($('#dyAccountPage'))return;
  const main=$('main.app-shell'),nav=$('#v6FooterNav'),sheet=$('.v6-nav-sheet'),backdrop=$('.v6-nav-backdrop');
@@ -49,16 +51,24 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
   if(e.target.matches('[data-photo-input]')){const f=e.target.files&&e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){alert('فایل تصویری معتبر انتخاب کن.');return}if(f.size>3*1024*1024){alert('حجم عکس باید کمتر از ۳ مگابایت باشد.');return}const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),sc=Math.min(1,360/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const pr=readProfile();pr.avatarData=c.toDataURL('image/jpeg',.8);saveProfile(pr);const a=$('.dyac-avatar',page);a.innerHTML='<img src="'+pr.avatarData+'" alt="عکس پروفایل">';if(typeof window.syncFooterAccountAvatar==='function')window.syncFooterAccountAvatar();else{const b=$('#v6FooterNav [data-v6-action="account"]');if(b){const im=document.createElement('img');im.className='v6-footer-account-avatar';im.src=pr.avatarData;const svg=b.querySelector('svg');if(svg)svg.style.display='none';b.insertBefore(im,svg||null)}}};im.src=rd.result};rd.readAsDataURL(f)}
  });
  page.addEventListener('submit',e=>{
-  if(e.target.matches('[data-profile-form]')){e.preventDefault();const f=e.target,pr=readProfile();['name','family','phone','email','nationalCode','birthDate'].forEach(k=>pr[k]=f.elements[k].value.trim());const b=f.querySelector('[type="submit"]');if(b){b.disabled=true;b.textContent='در حال ذخیره…';}
+  if(e.target.matches('[data-profile-form]')){e.preventDefault();if(!activeUserId()){notice('برای ذخیره اطلاعات ابتدا وارد حساب شو.');return;}const f=e.target,pr=readProfile();['name','family','phone','email','nationalCode','birthDate'].forEach(k=>pr[k]=f.elements[k].value.trim());const b=f.querySelector('[type="submit"]');if(b){b.disabled=true;b.textContent='در حال ذخیره…';}
    fetch('/api/account/profile',{method:'PATCH',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({displayName:(pr.name+' '+pr.family).trim(),phone:pr.phone,birthDate:pr.birthDate})})
     .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'profile_save_failed');return d;})
     .then(()=>{saveProfile(pr);$('.dyac-identity strong',page).textContent=(pr.name+' '+pr.family).trim()||'کاربر دیجی‌یار';$('.dyac-identity small',page).textContent=pr.phone||'اطلاعات تماس ثبت نشده';notice('اطلاعات اصلی حساب در سرور ذخیره شد.');})
     .catch(()=>notice('ذخیره در سرور انجام نشد؛ اطلاعات این فرم تغییر نکرد. اتصال حساب را بررسی کن.'))
     .finally(()=>{if(b){b.disabled=false;b.textContent='ذخیره اطلاعات';}});
   }
-  if(e.target.matches('[data-address-form]')){e.preventDefault();const f=e.target,a=readAddresses();a.push({name:f.elements.name.value.trim(),phone:f.elements.phone.value.trim(),province:f.elements.province.value.trim(),city:f.elements.city.value.trim(),postal:f.elements.postal.value.trim(),address:f.elements.address.value.trim()});saveAddresses(a);render('addresses');}
+  if(e.target.matches('[data-address-form]')){e.preventDefault();if(!activeUserId()){notice('برای ذخیره نشانی ابتدا وارد حساب شو.');return;}const f=e.target,a=readAddresses();a.push({name:f.elements.name.value.trim(),phone:f.elements.phone.value.trim(),province:f.elements.province.value.trim(),city:f.elements.city.value.trim(),postal:f.elements.postal.value.trim(),address:f.elements.address.value.trim()});saveAddresses(a);render('addresses');}
  });
  function notice(t){const n=$('.dyac-notice',page);if(n)n.textContent=t}
+ function hydrateAccountProfile(){
+  const state=window.DigiYarAuth&&window.DigiYarAuth.getState?window.DigiYarAuth.getState():null;
+  if(!state||!state.signedIn||!state.userId){$('.dyac-identity strong',page).textContent='کاربر دیجی‌یار';$('.dyac-identity small',page).textContent='برای تکمیل حساب، وارد شو';$('.dyac-avatar',page).textContent='👤';return;}
+  hydrateAccountProfile();
+
+ }
+ page.addEventListener('digiyar:auth-state-changed',hydrateAccountProfile);
+ page.addEventListener('digiyar:account-data-cleared',function(){const c=$('#dyacContent',page);if(c&&window.DigiYarAuth)window.DigiYarAuth.render($('#dyacAuthPanel',c));});
  function loadWallet(panel){if(!panel)return;panel.innerHTML='<p class="dyac-membership-loading" role="status">در حال دریافت موجودی و تراکنش‌ها…</p>';fetch('/api/billing/wallet',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(async function(r){const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'wallet_request_failed');e.status=r.status;throw e;}return d;}).then(function(d){const amount=Number(d.balanceToman||0).toLocaleString('fa-IR');const entries=Array.isArray(d.entries)?d.entries:[];panel.innerHTML='<div class="dyac-row"><span>موجودی کیف پول</span><b>'+esc(amount)+' تومان</b></div><h3 style="font-size:13px;margin:14px 0 8px">سوابق تراکنش</h3>'+(entries.length?entries.map(function(x){const label=esc(x.description||x.title||x.type||'تراکنش');const value=Number(x.amount_toman??x.amountToman??x.amount??0);const date=x.created_at||x.createdAt||x.occurred_at||'';return '<div class="dyac-row"><span>'+label+(date?' <small>'+esc(new Date(date).toLocaleString('fa-IR'))+'</small>':'')+'</span><b>'+esc(value.toLocaleString('fa-IR'))+' تومان</b></div>';}).join(''):'<p class="dyac-note">تراکنشی برای این حساب ثبت نشده است.</p>')+'<button type="button" class="dyac-primary" data-wallet-refresh>بازخوانی کیف پول</button>';}).catch(function(e){const msg=e.status===401?'برای مشاهدهٔ کیف پول ابتدا وارد حساب کاربری شو.':e.status===503?'سرویس مالی هنوز در محیط سرور آماده نیست.':'دریافت اطلاعات کیف پول ناموفق بود.';panel.innerHTML='<p class="dyac-note" role="status">'+msg+'</p><button type="button" class="dyac-primary" data-wallet-refresh>تلاش دوباره</button>';});}
  function renderMembership(c){
   c.innerHTML='<h2>اشتراک من</h2><div class="dyac-card dyac-membership-card"><div class="dyac-membership-loading" role="status">در حال بررسی وضعیت اشتراک…</div></div>';
