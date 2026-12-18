@@ -13,7 +13,7 @@ module.exports = async function membershipAccess(req, res) {
 
   try {
     const context = await getAuthenticatedUser(req, process.env, { requireServiceKey: false });
-    const bearer = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+    const bearer = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
     const token = bearer ? bearer[1].trim() : readCookie(req.headers.cookie, '__Host-dy_access');
     if (!token) return send(res, 401, { error: 'authentication_required' });
     const now = new Date().toISOString();
