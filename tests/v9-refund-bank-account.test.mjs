@@ -16,7 +16,7 @@ async function run(request,fetchImpl){
 test('refund account GET validates session and returns only masked bank details',async()=>{
  const res=await run(req(),async(url,options)=>{
   if(String(url).endsWith('/auth/v1/user')){assert.equal(options.headers.Authorization,'Bearer token');return {ok:true,status:200,json:async()=>user};}
-  assert.match(String(url),/refund_bank_accounts\\?/);
+  assert.match(String(url),/refund_bank_accounts\?/);
   assert.equal(options.headers.Authorization,'Bearer token');
   return {ok:true,status:200,json:async()=>[{account_holder_name:'Test User',bank_name:'Test Bank',card_number:'1234567812345678',iban:'IR123456789012345678901234'}]};
  });
@@ -29,7 +29,7 @@ test('refund account PUT binds the row to the authenticated user and never retur
  let stored;
  const res=await run(req('PUT',{accountHolderName:'Test User',bankName:'Test Bank',cardNumber:'1234 5678 1234 5678',iban:'ir123456789012345678901234'}),async(url,options)=>{
   if(String(url).endsWith('/auth/v1/user'))return {ok:true,status:200,json:async()=>user};
-  assert.match(String(url),/refund_bank_accounts\\?on_conflict=user_id/);
+  assert.match(String(url),/refund_bank_accounts\?on_conflict=user_id/);
   assert.equal(options.method,'POST');
   stored=JSON.parse(options.body);
   return {ok:true,status:201,json:async()=>[]};
