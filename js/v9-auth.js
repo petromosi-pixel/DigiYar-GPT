@@ -41,7 +41,10 @@
     return getState();
   }
   function clearAccountLocalData() {
-    ['digiyar-account-profile-v1','digiyar-v5-profile','digiyar-account-addresses-v1'].forEach(function (key) { try { root.localStorage.removeItem(key); } catch (_) {} });
+    var keys = ['digiyar-account-profile-v1','digiyar-v5-profile','digiyar-account-addresses-v1'];
+    var currentUserId = state.user && state.user.id ? String(state.user.id) : '';
+    if (currentUserId) { keys.push('digiyar-account-profile-v1:' + currentUserId, 'digiyar-account-addresses-v1:' + currentUserId); }
+    keys.forEach(function (key) { try { root.localStorage.removeItem(key); } catch (_) {} });
     try { root.dispatchEvent(new root.CustomEvent('digiyar:account-data-cleared')); } catch (_) {}
     try { if (typeof root.syncFooterAccountAvatar === 'function') root.syncFooterAccountAvatar(); } catch (_) {}
   }
