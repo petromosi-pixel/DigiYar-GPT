@@ -31,16 +31,18 @@ module.exports = async function accountProfile(req, res) {
       const rows = await response.json().catch(() => null);
       if (!response.ok) throw Object.assign(new Error('profile_read_failed'), { status: response.status });
       const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
-      return send(res, 200, { profile: row ? {
-        displayName: row.display_name || (context.user.user_metadata && (context.user.user_metadata.full_name || context.user.user_metadata.name)) || '',
+      const metadata = context.user.user_metadata || {};
+      return send(res, 200, { profile: {
+        displayName: row && row.display_name || metadata.full_name || metadata.name || '',
         email: context.user.email || '',
-        avatarUrl: context.user.user_metadata && (context.user.user_metadata.avatar_url || context.user.user_metadata.picture) || '',
-        phone: row.phone || context.user.phone || '',
-        birthDate: row.birth_date_label || '',
-        city: row.city || '',
-        gender: row.gender || '',
-        avatarPath: row.avatar_path || ''
-      } : null });
+        avatarUrl: metadata.avatar_url || metadata.picture || '',
+        authProvider: context.user.app_metadata && context.user.app_metadata.provider || 'email',
+        phone: row && row.phone || context.user.phone || '',
+        birthDate: row && row.birth_date_label || '',
+        city: row && row.city || '',
+        gender: row && row.gender || '',
+        avatarPath: row && row.avatar_path || ''
+      } });
     }
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
