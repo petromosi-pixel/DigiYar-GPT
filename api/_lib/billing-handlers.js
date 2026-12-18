@@ -115,7 +115,7 @@ async function paymentInstructions(req, res) {
         pricingReady = Array.isArray(plans) && plans.length === 2 && Array.isArray(discounts) && discounts.length === 5;
       } catch (_) {}
     }
-    return send(res, 200, { available: configured, submissionEnabled: configured && pricingReady,
+    return send(res, 200, { available: configured, submissionEnabled: configured, walletTopupEnabled: configured, subscriptionTransferEnabled: configured && pricingReady, pricingReady,
       instructions: configured ? { cardHolder, bankName, cardNumber } : null,
       message: configured ? null : 'card_transfer_not_configured' });
   } catch (error) {
