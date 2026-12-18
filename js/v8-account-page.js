@@ -64,8 +64,25 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
  function hydrateAccountProfile(){
   const state=window.DigiYarAuth&&window.DigiYarAuth.getState?window.DigiYarAuth.getState():null;
   if(!state||!state.signedIn||!state.userId){$('.dyac-identity strong',page).textContent='کاربر دیجی‌یار';$('.dyac-identity small',page).textContent='برای تکمیل حساب، وارد شو';$('.dyac-avatar',page).textContent='👤';return;}
-  hydrateAccountProfile();
-
+  const userId=String(state.userId);
+  fetch('/api/account/profile',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
+   .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'profile_load_failed');return d;})
+   .then(d=>{
+    const current=window.DigiYarAuth&&window.DigiYarAuth.getState?window.DigiYarAuth.getState():null;
+    if(!current||!current.signedIn||String(current.userId)!==userId||!d.profile)return;
+    const server=d.profile,pr=readProfile(),parts=String(server.displayName||'').trim().split(/\\s+/);
+    if(server.displayName){pr.name=parts.shift()||'';pr.family=parts.join(' ');}
+    if(server.email)pr.email=server.email;
+    if(server.phone)pr.phone=server.phone;
+    if(server.birthDate)pr.birthDate=server.birthDate;
+    if(server.avatarUrl)pr.avatarData=server.avatarUrl;
+    saveProfile(pr);
+    const form=$('[data-profile-form]',page);
+    if(form)['name','family','phone','email','birthDate'].forEach(k=>{if(form.elements[k])form.elements[k].value=pr[k]||'';});
+    $('.dyac-identity strong',page).textContent=(pr.name+' '+pr.family).trim()||server.email||'کاربر دیجی‌یار';
+    $('.dyac-identity small',page).textContent=pr.phone||server.email||'حساب تأییدشده';
+    if(server.avatarUrl){const avatar=$('.dyac-avatar',page);avatar.innerHTML='<img src="'+esc(server.avatarUrl)+'" alt="عکس پروفایل">';}
+   }).catch(()=>{});
  }
  page.addEventListener('digiyar:auth-state-changed',hydrateAccountProfile);
  page.addEventListener('digiyar:account-data-cleared',function(){const c=$('#dyacContent',page);if(c&&window.DigiYarAuth)window.DigiYarAuth.render($('#dyacAuthPanel',c));});
