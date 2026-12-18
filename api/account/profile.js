@@ -32,8 +32,10 @@ module.exports = async function accountProfile(req, res) {
       if (!response.ok) throw Object.assign(new Error('profile_read_failed'), { status: response.status });
       const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
       return send(res, 200, { profile: row ? {
-        displayName: row.display_name || '',
-        phone: row.phone || '',
+        displayName: row.display_name || (context.user.user_metadata && (context.user.user_metadata.full_name || context.user.user_metadata.name)) || '',
+        email: context.user.email || '',
+        avatarUrl: context.user.user_metadata && (context.user.user_metadata.avatar_url || context.user.user_metadata.picture) || '',
+        phone: row.phone || context.user.phone || '',
         birthDate: row.birth_date_label || '',
         city: row.city || '',
         gender: row.gender || '',
