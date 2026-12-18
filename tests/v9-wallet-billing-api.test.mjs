@@ -105,13 +105,14 @@ test('card top-up request is sent to the verified user Edge Function and awaits 
   });
 });
 
-test('direct card-transfer subscription ignores client amount and snapshots server-calculated amount', async()=>{
+test('direct card-transfer subscription sends plan data only to the server-authoritative Edge Function', async()=>{
   await withEnv(async(url,options)=>{
     if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>user};
+    assert.equal(String(url),'https://sample.supabase.co/functions/v1/digiyar-billing-user/card-transfer');
     const body=JSON.parse(options.body);
-    assert.equal(body.p_request_type,'subscription'); assert.equal(body.p_amount_toman,null);
-    assert.equal(body.p_plan_id,'professional'); assert.equal(body.p_months,3);
-    return {ok:true,json:async()=>({request_id:'req-2',status:'pending_review',amount_toman:500000,request_type:'subscription'})};
+    assert.equal(body.requestType,'subscription'); assert.equal(body.amountToman,null);
+    assert.equal(body.planId,'professional'); assert.equal(body.months,3);
+    return {ok:true,status:202,json:async()=>({success:true,requestId:'req-2',status:'pending_review',amountToman:500000,requestType:'subscription'})};
   },async()=>{
     const res=responseRecorder();
     await billingApi(req('POST',{requestType:'subscription',planId:'professional',months:3,amountToman:1,bankTrackingCode:'TRX654321',payerName:'Test User',transferredAt:'2026-12-04T10:00:00Z'},user.email,'/api/billing/card-transfer'),res);
