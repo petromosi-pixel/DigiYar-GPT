@@ -37,8 +37,8 @@ module.exports = async function accountProfile(req, res) {
         email: context.user.email || '',
         avatarUrl: metadata.avatar_url || metadata.picture || '',
         authProvider: context.user.app_metadata && context.user.app_metadata.provider || 'email',
-        phone: row && row.phone || context.user.phone || '',
-        birthDate: row && row.birth_date_label || '',
+        phone: row && row.phone || metadata.phone || context.user.phone || '',
+        birthDate: row && row.birth_date_label || metadata.birth_date_label || '',
         city: row && row.city || '',
         gender: row && row.gender || '',
         avatarPath: row && row.avatar_path || ''
