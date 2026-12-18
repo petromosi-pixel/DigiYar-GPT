@@ -174,7 +174,7 @@ module.exports = async function cookieSessionHandler(req, res) {
         : '/auth/v1/signup?redirect_to=' + encodeURIComponent(origin + '/');
       const payload = action === 'login'
         ? { email, password }
-        : { email, password, data: { full_name: String(body.fullName || '').trim().slice(0, 100) } };
+        : { email, password, data: { full_name: String(body.fullName || '').trim().slice(0, 100), phone: String(body.phone || '').trim().slice(0, 30), birth_date_label: String(body.birthDate || '').trim().slice(0, 32) } };
       const upstream = await supabaseRequest(config.base, config.apiKey, path, { method: 'POST', body: payload });
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
