@@ -77,7 +77,8 @@ function safeUser(user) {
   return {
     id: user.id,
     email: typeof user.email === 'string' ? user.email : null,
-    phone: typeof user.phone === 'string' ? user.phone : null
+    phone: typeof user.phone === 'string' ? user.phone : null,
+    provider: user.app_metadata && typeof user.app_metadata.provider === 'string' ? user.app_metadata.provider : 'email'
   };
 }
 
