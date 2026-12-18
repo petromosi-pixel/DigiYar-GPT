@@ -6,6 +6,10 @@ function accessTokenFor(req) {
   const bearer = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   return bearer ? bearer[1].trim() : readCookie(req.headers.cookie, '__Host-dy_access');
 }
+function normalizeDigits(value) {
+  return String(value || '').replace(/[۰-۹]/g, ch => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch)))
+    .replace(/[٠-٩]/g, ch => String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)));
+}
 function mask(value, keep = 4) {
   const text = String(value || '');
   return text ? '••••••••••••' + text.slice(-keep) : '';
@@ -40,8 +44,8 @@ module.exports = async function refundBankAccount(req, res) {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const holder = String(body.accountHolderName || '').trim();
     const bank = String(body.bankName || '').trim();
-    const card = String(body.cardNumber || '').replace(/\D/g, '');
-    const iban = String(body.iban || '').replace(/\s+/g, '').toUpperCase();
+    const card = normalizeDigits(body.cardNumber).replace(/\D/g, '');
+    const iban = normalizeDigits(body.iban).replace(/\s+/g, '').toUpperCase();
     if (holder.length < 2 || holder.length > 120 || bank.length < 2 || bank.length > 80 ||
         !/^\d{16}$/.test(card) || !/^IR\d{24}$/.test(iban)) {
       return send(res, 400, { error: 'invalid_refund_account' });
