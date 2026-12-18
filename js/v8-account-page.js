@@ -3,12 +3,14 @@
 'use strict';
 const PROFILE_KEYS=['digiyar-account-profile-v1','digiyar-v5-profile'];
 const ADDRESS_KEY='digiyar-account-addresses-v1';
+function activeUserId(){const s=window.DigiYarAuth&&window.DigiYarAuth.getState?window.DigiYarAuth.getState():null;return s&&s.signedIn&&s.userId?String(s.userId):'';}
+function scopedKey(key){const id=activeUserId();return id?key+':'+id:key;}
 const $=(s,r=document)=>r.querySelector(s);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function readProfile(){for(const k of PROFILE_KEYS){try{const p=JSON.parse(localStorage.getItem(k)||'null');if(p&&typeof p==='object')return p}catch(e){}}return{}}
-function saveProfile(p){PROFILE_KEYS.forEach(k=>localStorage.setItem(k,JSON.stringify(p)))}
-function readAddresses(){try{const a=JSON.parse(localStorage.getItem(ADDRESS_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
-function saveAddresses(a){localStorage.setItem(ADDRESS_KEY,JSON.stringify(a))}
+function readProfile(){if(!activeUserId())return{};for(const k of PROFILE_KEYS){try{const p=JSON.parse(localStorage.getItem(scopedKey(k))||'null');if(p&&typeof p==='object')return p}catch(e){}}return{}}
+function saveProfile(p){if(!activeUserId())return;PROFILE_KEYS.forEach(k=>localStorage.setItem(scopedKey(k),JSON.stringify(p)))}
+function readAddresses(){if(!activeUserId())return[];try{const a=JSON.parse(localStorage.getItem(scopedKey(ADDRESS_KEY))||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function saveAddresses(a){if(activeUserId())localStorage.setItem(scopedKey(ADDRESS_KEY),JSON.stringify(a))}
 function mount(){
  if($('#dyAccountPage'))return;
  const main=$('main.app-shell'),nav=$('#v6FooterNav'),sheet=$('.v6-nav-sheet'),backdrop=$('.v6-nav-backdrop');
@@ -31,15 +33,16 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
 @media(max-width:380px){.dyac-content{padding-left:12px;padding-right:12px}.dyac-form{grid-template-columns:1fr}.dyac-form .wide{grid-column:auto}.dyac-tabs button{font-size:10px}}
 `;document.head.appendChild(style);
  const page=document.createElement('section');page.id='dyAccountPage';page.dir='rtl';page.setAttribute('aria-label','حساب کاربری دیجی‌یار');
- page.innerHTML='<header class="dyac-top"><button type="button" class="dyac-back" data-back aria-label="بازگشت">→</button><strong>حساب کاربری <b>دیجی‌یار</b></strong><button type="button" class="dyac-support" data-tab="support">پشتیبانی</button></header><div class="dyac-profilebar"><div class="dyac-avatar">'+(p.avatarData?'<img src="'+esc(p.avatarData)+'" alt="عکس پروفایل">':'<span>👤</span>')+'</div><div class="dyac-identity"><strong>'+esc(p.name||'کاربر دیجی‌یار')+'</strong><small>'+esc(p.phone||'برای تکمیل حساب، اطلاعات فردی را وارد کن')+'</small></div><button type="button" data-photo>✎</button><input type="file" accept="image/*" hidden data-photo-input></div><nav class="dyac-tabs" aria-label="بخش‌های حساب"><button class="active" data-tab="personal">اطلاعات فردی</button><button data-tab="addresses">آدرس‌ها</button><button data-tab="membership">اشتراک</button><button data-tab="finance">مالی</button><button data-tab="security">امنیت حساب</button></nav><div class="dyac-content" id="dyacContent"></div>';
+ page.innerHTML='<header class="dyac-top"><button type="button" class="dyac-back" data-back aria-label="بازگشت">→</button><strong>حساب کاربری <b>دیجی‌یار</b></strong><button type="button" class="dyac-support" data-tab="support">پشتیبانی</button></header><div class="dyac-profilebar"><div class="dyac-avatar">'+(p.avatarData?'<img src="'+esc(p.avatarData)+'" alt="عکس پروفایل">':'<span>👤</span>')+'</div><div class="dyac-identity"><strong>'+esc(p.name||'کاربر دیجی‌یار')+'</strong><small>'+esc(p.phone||'برای تکمیل حساب، اطلاعات فردی را وارد کن')+'</small></div><button type="button" data-photo>✎</button><input type="file" accept="image/*" hidden data-photo-input></div><nav class="dyac-tabs" aria-label="بخش‌های حساب"><button class="active" data-tab="account">حساب کاربری</button><button data-tab="personal">اطلاعات فردی</button><button data-tab="addresses">آدرس‌ها</button><button data-tab="membership">اشتراک</button><button data-tab="finance">مالی</button></nav><div class="dyac-content" id="dyacContent"></div>';
  document.body.appendChild(page);
  const oldMainHidden=main.hidden,oldNavHidden=nav?nav.hidden:false;
  main.hidden=true;if(nav){nav.hidden=true;nav.style.setProperty('display','none','important');}if(sheet){sheet.classList.remove('is-open')}if(backdrop){backdrop.classList.remove('is-open')}
  page.dataset.oldMainHidden=String(oldMainHidden);page.dataset.oldNavHidden=String(oldNavHidden);page.dataset.oldNavDisplay=nav?nav.style.display:'';
- page.addEventListener('click',e=>{
+ page.addEventListener('click',e=>{if(e.target.closest('[data-refund-refresh]')){loadRefundAccount($('#dyacRefundAccountPanel',page));return;}
   const back=e.target.closest('[data-back]');if(back){close();return}
   const tab=e.target.closest('[data-tab]');if(tab){render(tab.dataset.tab);return}
   if(e.target.closest('[data-upgrade-membership]')){if(typeof window.DigiYarMembershipOpen==='function')window.DigiYarMembershipOpen();return}
+  if(e.target.closest('[data-wallet-refresh]')){loadWallet($('#dyacWalletPanel',page));return}
   if(e.target.closest('[data-photo]')){$('[data-photo-input]',page).click();return}
   const del=e.target.closest('[data-address-delete]');if(del){const a=readAddresses();a.splice(Number(del.dataset.addressDelete),1);saveAddresses(a);render('addresses');return}
   if(e.target.closest('[data-address-add]')){$('#dyacAddressForm',page).hidden=false;return}
@@ -48,10 +51,85 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
   if(e.target.matches('[data-photo-input]')){const f=e.target.files&&e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){alert('فایل تصویری معتبر انتخاب کن.');return}if(f.size>3*1024*1024){alert('حجم عکس باید کمتر از ۳ مگابایت باشد.');return}const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),sc=Math.min(1,360/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const pr=readProfile();pr.avatarData=c.toDataURL('image/jpeg',.8);saveProfile(pr);const a=$('.dyac-avatar',page);a.innerHTML='<img src="'+pr.avatarData+'" alt="عکس پروفایل">';if(typeof window.syncFooterAccountAvatar==='function')window.syncFooterAccountAvatar();else{const b=$('#v6FooterNav [data-v6-action="account"]');if(b){const im=document.createElement('img');im.className='v6-footer-account-avatar';im.src=pr.avatarData;const svg=b.querySelector('svg');if(svg)svg.style.display='none';b.insertBefore(im,svg||null)}}};im.src=rd.result};rd.readAsDataURL(f)}
  });
  page.addEventListener('submit',e=>{
-  if(e.target.matches('[data-profile-form]')){e.preventDefault();const f=e.target,pr=readProfile();['name','family','phone','email','nationalCode','birthDate'].forEach(k=>pr[k]=f.elements[k].value.trim());saveProfile(pr);$('.dyac-identity strong',page).textContent=(pr.name+' '+pr.family).trim()||'کاربر دیجی‌یار';$('.dyac-identity small',page).textContent=pr.phone||'اطلاعات تماس ثبت نشده';notice('اطلاعات فردی ذخیره شد.');}
-  if(e.target.matches('[data-address-form]')){e.preventDefault();const f=e.target,a=readAddresses();a.push({name:f.elements.name.value.trim(),phone:f.elements.phone.value.trim(),province:f.elements.province.value.trim(),city:f.elements.city.value.trim(),postal:f.elements.postal.value.trim(),address:f.elements.address.value.trim()});saveAddresses(a);render('addresses');}
+  if(e.target.matches('[data-profile-form]')){e.preventDefault();if(!activeUserId()){notice('برای ذخیره اطلاعات ابتدا وارد حساب شو.');return;}const f=e.target,pr=readProfile();['name','family','phone','email','nationalCode','birthDate'].forEach(k=>pr[k]=f.elements[k].value.trim());const b=f.querySelector('[type="submit"]');if(b){b.disabled=true;b.textContent='در حال ذخیره…';}
+   fetch('/api/account/profile',{method:'PATCH',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({displayName:(pr.name+' '+pr.family).trim(),phone:pr.phone,birthDate:pr.birthDate})})
+    .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'profile_save_failed');return d;})
+    .then(()=>{saveProfile(pr);$('.dyac-identity strong',page).textContent=(pr.name+' '+pr.family).trim()||'کاربر دیجی‌یار';$('.dyac-identity small',page).textContent=pr.phone||'اطلاعات تماس ثبت نشده';notice('اطلاعات اصلی حساب در سرور ذخیره شد.');})
+    .catch(()=>notice('ذخیره در سرور انجام نشد؛ اطلاعات این فرم تغییر نکرد. اتصال حساب را بررسی کن.'))
+    .finally(()=>{if(b){b.disabled=false;b.textContent='ذخیره اطلاعات';}});
+  }
+  if(e.target.matches('[data-address-form]')){e.preventDefault();if(!activeUserId()){notice('برای ذخیره نشانی ابتدا وارد حساب شو.');return;}const f=e.target,a=readAddresses();a.push({name:f.elements.name.value.trim(),phone:f.elements.phone.value.trim(),province:f.elements.province.value.trim(),city:f.elements.city.value.trim(),postal:f.elements.postal.value.trim(),address:f.elements.address.value.trim()});saveAddresses(a);render('addresses');}
+  if(e.target.matches('[data-wallet-topup]')){e.preventDefault();if(!activeUserId()){notice('برای ثبت درخواست شارژ ابتدا وارد حساب شو.');return;}const f=e.target,b=f.querySelector('[type="submit"]'),date=new Date(f.elements.transferredAt.value),amount=Number(f.elements.amountToman.value);if(!Number.isFinite(date.getTime())){notice('تاریخ و ساعت انتقال معتبر نیست.');return;}if(!Number.isSafeInteger(amount)||amount<10000||amount>1000000000){notice('مبلغ شارژ باید بین ۱۰ هزار تا یک میلیارد تومان باشد.');return;}if(b){b.disabled=true;b.textContent='در حال ثبت درخواست…';}const key=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():'dy-topup-'+Date.now()+'-'+Math.random().toString(36).slice(2);fetch('/api/billing/card-transfer',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({requestType:'wallet_topup',amountToman:amount,bankTrackingCode:f.elements.bankTrackingCode.value.trim(),payerName:f.elements.payerName.value.trim(),transferredAt:date.toISOString(),note:f.elements.note.value.trim()})}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||'topup_request_failed');return d;}).then(()=>{notice('درخواست شارژ ثبت شد و در انتظار بررسی مدیر است. تا تأیید نهایی، موجودی کیف پول تغییر نمی‌کند.');f.reset();}).catch(()=>notice('ثبت درخواست شارژ انجام نشد. اتصال حساب و اطلاعات انتقال را بررسی کن.')).finally(()=>{if(b){b.disabled=false;b.textContent='ثبت درخواست شارژ';}});}
+  if(e.target.matches('[data-refund-account]')){
+   e.preventDefault();
+   if(!activeUserId()){notice('برای ثبت حساب بازپرداخت ابتدا وارد حساب شو.');return;}
+   const f=e.target,b=f.querySelector('[type="submit"]');
+   const payload={accountHolderName:f.elements.accountHolderName.value.trim(),bankName:f.elements.bankName.value.trim(),cardNumber:f.elements.cardNumber.value.replace(/\D/g,''),iban:f.elements.iban.value.replace(/\s+/g,'').toUpperCase()};
+   if(b){b.disabled=true;b.textContent='در حال ذخیره…';}
+   fetch('/api/account/refund-bank-account',{method:'PUT',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)})
+    .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'refund_account_save_failed');return d;})
+    .then(d=>{const p=$('#dyacRefundAccountPanel',page);if(p){p.innerHTML='<div class="dyac-row"><span>کارت ثبت‌شده</span><b>'+esc(d.account.cardNumberMasked)+'</b></div><div class="dyac-row"><span>شبای ثبت‌شده</span><b>'+esc(d.account.ibanMasked)+'</b></div><div class="dyac-row"><span>بانک</span><b>'+esc(d.account.bankName)+'</b></div><p class="dyac-note">اطلاعات حساب بازپرداخت ذخیره شد. برای ویرایش، فرم را دوباره باز کن.</p><button type="button" class="dyac-primary" data-refund-refresh>ویرایش اطلاعات</button>';}notice('حساب بانکی بازپرداخت با موفقیت ذخیره شد.');})
+    .catch(()=>notice('ذخیره حساب بازپرداخت ناموفق بود؛ شماره کارت و شبای واردشده را بررسی کن.'))
+    .finally(()=>{if(b){b.disabled=false;b.textContent='ذخیره حساب بازپرداخت';}});
+  }
  });
  function notice(t){const n=$('.dyac-notice',page);if(n)n.textContent=t}
+ function hydrateAccountProfile(){
+  const state=window.DigiYarAuth&&window.DigiYarAuth.getState?window.DigiYarAuth.getState():null;
+  if(!state||!state.signedIn||!state.userId){$('.dyac-identity strong',page).textContent='کاربر دیجی‌یار';$('.dyac-identity small',page).textContent='برای تکمیل حساب، وارد شو';$('.dyac-avatar',page).textContent='👤';return;}
+  const userId=String(state.userId);
+  fetch('/api/account/profile',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
+   .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'profile_load_failed');return d;})
+   .then(d=>{
+    const current=window.DigiYarAuth&&window.DigiYarAuth.getState?window.DigiYarAuth.getState():null;
+    if(!current||!current.signedIn||String(current.userId)!==userId||!d.profile)return;
+    const server=d.profile,pr=readProfile(),parts=String(server.displayName||'').trim().split(/\s+/);
+    if(server.displayName){pr.name=parts.shift()||'';pr.family=parts.join(' ');}
+    if(server.email)pr.email=server.email;
+    if(server.phone)pr.phone=server.phone;
+    if(server.birthDate)pr.birthDate=server.birthDate;
+    if(server.avatarUrl)pr.avatarData=server.avatarUrl;
+    saveProfile(pr);
+    const form=$('[data-profile-form]',page);
+    if(form)['name','family','phone','email','birthDate'].forEach(k=>{if(form.elements[k])form.elements[k].value=pr[k]||'';});
+    $('.dyac-identity strong',page).textContent=(pr.name+' '+pr.family).trim()||server.email||'کاربر دیجی‌یار';
+    $('.dyac-identity small',page).textContent=pr.phone||server.email||'حساب تأییدشده';
+    if(server.avatarUrl){const avatar=$('.dyac-avatar',page);avatar.innerHTML='<img src="'+esc(server.avatarUrl)+'" alt="عکس پروفایل">';}
+   }).catch(()=>{});
+ }
+ page.addEventListener('digiyar:auth-state-changed',hydrateAccountProfile);
+ page.addEventListener('digiyar:account-data-cleared',function(){render('account');});
+ function loadPaymentInstructions(panel){
+  if(!panel)return;
+  panel.innerHTML='<p class="dyac-membership-loading">در حال دریافت اطلاعات کارت مقصد…</p>';
+  fetch('/api/billing/payment-instructions',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
+   .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'payment_instructions_failed');return d;})
+   .then(d=>{
+    const form=$('[data-wallet-topup]',page),card=form&&form.closest('.dyac-card');
+    if(!d.available||!d.instructions){
+     panel.innerHTML='<p class="dyac-note">اطلاعات کارت مقصد هنوز در سرور تنظیم نشده است؛ ثبت درخواست شارژ تا آن زمان غیرفعال می‌ماند.</p>';
+     if(card)card.hidden=true;
+     return;
+    }
+    if(card)card.hidden=false;
+    const x=d.instructions;
+    panel.innerHTML='<div class="dyac-row"><span>بانک</span><b>'+esc(x.bankName)+'</b></div><div class="dyac-row"><span>صاحب کارت</span><b>'+esc(x.cardHolder)+'</b></div><div class="dyac-row"><span>شماره کارت مقصد</span><b dir="ltr">'+esc(x.cardNumber)+'</b></div><p class="dyac-note">پس از انتقال وجه به کارت بالا، اطلاعات تراکنش را در فرم زیر ثبت کن.</p>';
+   })
+   .catch(()=>{panel.innerHTML='<p class="dyac-note">دریافت اطلاعات کارت مقصد ممکن نشد؛ فعلاً درخواست شارژ ثبت نکن.</p>';const form=$('[data-wallet-topup]',page),card=form&&form.closest('.dyac-card');if(card)card.hidden=true;});
+ }
+ function loadRefundAccount(panel){
+  if(!panel)return;
+  panel.innerHTML='<p class="dyac-membership-loading">در حال بررسی حساب بازپرداخت…</p>';
+  fetch('/api/account/refund-bank-account',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
+   .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'refund_account_load_failed');return d;})
+   .then(d=>{
+    const a=d.account;
+    panel.innerHTML=(a?'<div class="dyac-row"><span>کارت ثبت‌شده</span><b>'+esc(a.cardNumberMasked)+'</b></div><div class="dyac-row"><span>شبای ثبت‌شده</span><b>'+esc(a.ibanMasked)+'</b></div><div class="dyac-row"><span>بانک</span><b>'+esc(a.bankName)+'</b></div><p class="dyac-note">برای تغییر اطلاعات، شماره کارت و شبا را دوباره وارد کن.</p>':'<p class="dyac-note">هنوز حسابی برای بازپرداخت ثبت نشده است.</p>')+
+    '<form data-refund-account class="dyac-form"><label>نام صاحب حساب<input name="accountHolderName" maxlength="120" autocomplete="name" required></label><label>نام بانک<input name="bankName" maxlength="80" required></label><label>شماره کارت ۱۶ رقمی<input name="cardNumber" inputmode="numeric" autocomplete="off" maxlength="19" required></label><label>شماره شبای ایران (IR و ۲۴ رقم)<input name="iban" inputmode="text" autocomplete="off" maxlength="26" placeholder="IR000000000000000000000000" required></label><button class="dyac-primary" type="submit">ذخیره حساب بازپرداخت</button></form>';
+   })
+   .catch(()=>{panel.innerHTML='<p class="dyac-note" role="status">دریافت اطلاعات حساب بازپرداخت ناموفق بود.</p><button type="button" class="dyac-primary" data-refund-refresh>تلاش دوباره</button>';});
+ }
+ function loadWallet(panel){if(!panel)return;panel.innerHTML='<p class="dyac-membership-loading" role="status">در حال دریافت موجودی و تراکنش‌ها…</p>';fetch('/api/billing/wallet',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(async function(r){const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'wallet_request_failed');e.status=r.status;throw e;}return d;}).then(function(d){const amount=Number(d.balanceToman||0).toLocaleString('fa-IR');const entries=Array.isArray(d.entries)?d.entries:[];panel.innerHTML='<div class="dyac-row"><span>موجودی کیف پول</span><b>'+esc(amount)+' تومان</b></div><h3 style="font-size:13px;margin:14px 0 8px">سوابق تراکنش</h3>'+(entries.length?entries.map(function(x){const label=esc(x.description||x.title||x.type||'تراکنش');const value=Number(x.amount_toman??x.amountToman??x.amount??0);const date=x.created_at||x.createdAt||x.occurred_at||'';return '<div class="dyac-row"><span>'+label+(date?' <small>'+esc(new Date(date).toLocaleString('fa-IR'))+'</small>':'')+'</span><b>'+esc(value.toLocaleString('fa-IR'))+' تومان</b></div>';}).join(''):'<p class="dyac-note">تراکنشی برای این حساب ثبت نشده است.</p>')+'<button type="button" class="dyac-primary" data-wallet-refresh>بازخوانی کیف پول</button>';}).catch(function(e){const msg=e.status===401?'برای مشاهدهٔ کیف پول ابتدا وارد حساب کاربری شو.':e.status===503?'سرویس مالی هنوز در محیط سرور آماده نیست.':'دریافت اطلاعات کیف پول ناموفق بود.';panel.innerHTML='<p class="dyac-note" role="status">'+msg+'</p><button type="button" class="dyac-primary" data-wallet-refresh>تلاش دوباره</button>';});}
  function renderMembership(c){
   c.innerHTML='<h2>اشتراک من</h2><div class="dyac-card dyac-membership-card"><div class="dyac-membership-loading" role="status">در حال بررسی وضعیت اشتراک…</div></div>';
   const card=$('.dyac-membership-card',c);
@@ -74,16 +152,25 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
  function render(tab){
   page.querySelectorAll('.dyac-tabs [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   const c=$('#dyacContent',page),pr=readProfile();
-  if(tab==='personal')c.innerHTML='<h2>اطلاعات شناسایی</h2><div class="dyac-card"><form data-profile-form class="dyac-form"><label>نام<input name="name" value="'+esc(pr.name)+'" autocomplete="given-name"></label><label>نام خانوادگی<input name="family" value="'+esc(pr.family)+'" autocomplete="family-name"></label><label>کد ملی<input name="nationalCode" value="'+esc(pr.nationalCode)+'" inputmode="numeric"></label><label>تاریخ تولد<input name="birthDate" value="'+esc(pr.birthDate)+'" placeholder="مثلاً ۱۳۷۰/۰۵/۱۲"></label><label>شماره موبایل<input name="phone" value="'+esc(pr.phone)+'" inputmode="tel" autocomplete="tel"></label><label>ایمیل<input name="email" type="email" value="'+esc(pr.email)+'" autocomplete="email"></label><button class="dyac-primary" type="submit">ذخیره اطلاعات</button></form></div><h2>اطلاعات تماس</h2><div class="dyac-note">شماره موبایل و ایمیل ثبت‌شده در همین دستگاه نگهداری می‌شوند. تأیید هویت پیامکی هنوز به این صفحه متصل نشده است.</div>';
+  if(tab==='account'){c.innerHTML='<div id="dyacAuthPanel" data-auth-view="login"></div>';if(window.DigiYarAuth&&typeof window.DigiYarAuth.render==='function')window.DigiYarAuth.render($('#dyacAuthPanel',c));else $('#dyacAuthPanel',c).textContent='سامانه احراز هویت در حال بارگذاری است.';}
+  if(tab==='personal'){
+   if(!activeUserId()){
+    c.innerHTML='<h2>ایجاد حساب کاربری</h2><div class="dyac-card"><div id="dyacSignupPanel" data-auth-view="signup"></div></div><div class="dyac-note">برای ساخت حساب، نام و نام خانوادگی، شماره موبایل، ایمیل و رمز عبور لازم است. تاریخ تولد اختیاری است. تأیید شماره موبایل در این نسخه فعال نیست.</div>';
+    if(window.DigiYarAuth&&typeof window.DigiYarAuth.render==='function')window.DigiYarAuth.render($('#dyacSignupPanel',c));
+   }else{
+    c.innerHTML='<h2>اطلاعات شناسایی</h2><div class="dyac-card"><form data-profile-form class="dyac-form"><label>نام<input name="name" value="'+esc(pr.name)+'" autocomplete="given-name"></label><label>نام خانوادگی<input name="family" value="'+esc(pr.family)+'" autocomplete="family-name"></label><label>کد ملی<input name="nationalCode" value="'+esc(pr.nationalCode)+'" inputmode="numeric"></label><label>تاریخ تولد<input name="birthDate" value="'+esc(pr.birthDate)+'" placeholder="مثلاً ۱۳۷۰/۰۵/۱۲"></label><label>شماره موبایل<input name="phone" value="'+esc(pr.phone)+'" inputmode="tel" autocomplete="tel"></label><label>ایمیل<input name="email" type="email" value="'+esc(pr.email)+'" autocomplete="email"></label><button class="dyac-primary" type="submit">ذخیره اطلاعات</button></form></div><h2>اطلاعات تماس</h2><div class="dyac-note">نام، شماره موبایل و تاریخ تولد در حساب کاربری سرور ذخیره می‌شوند. ایمیل و کد ملی فعلاً فقط روی همین دستگاه نگهداری می‌شوند.</div>';
+   }
+  }
   if(tab==='addresses'){const a=readAddresses();c.innerHTML='<h2>نشانی‌های من</h2>'+(a.length?a.map((x,i)=>'<article class="dyac-card dyac-address"><strong>'+esc(x.name||'نشانی '+(i+1))+'</strong><p>'+esc(x.province)+'، '+esc(x.city)+'، '+esc(x.address)+'</p><small>کد پستی: '+esc(x.postal||'ثبت نشده')+' | تماس: '+esc(x.phone||'ثبت نشده')+'</small><button type="button" class="dyac-danger" data-address-delete="'+i+'">حذف نشانی</button></article>').join(''):'<div class="dyac-empty"><span>⌖</span><strong>هنوز نشانی‌ای ثبت نکرده‌ای</strong><small>برای دسترسی سریع، نشانی‌های پرکاربردت را اضافه کن.</small></div>')+'<button type="button" class="dyac-primary dyac-add" data-address-add>＋ افزودن نشانی جدید</button><form data-address-form id="dyacAddressForm" class="dyac-card dyac-form" hidden><label>عنوان نشانی<input name="name" placeholder="مثلاً خانه"></label><label>نام تحویل‌گیرنده<input name="phone" placeholder="شماره تماس"></label><label>استان<input name="province" required></label><label>شهر<input name="city" required></label><label>کد پستی<input name="postal" inputmode="numeric"></label><label class="wide">نشانی کامل<textarea name="address" rows="3" required></textarea></label><button class="dyac-primary" type="submit">ذخیره نشانی</button></form>'}
   if(tab==='membership')renderMembership(c);
-  if(tab==='finance')c.innerHTML='<h2>امور مالی</h2><div class="dyac-empty"><span>▤</span><strong>هنوز اطلاعات مالی ثبت نشده است</strong><small>در این بخش بعداً می‌توان کیف پول، سوابق تراکنش و روش‌های پرداخت دیجی‌یار را مدیریت کرد. در حال حاضر هیچ تراکنش یا موجودی‌ای به حساب کاربری متصل نیست.</small></div>';
-  if(tab==='security'){c.innerHTML='<h2>امنیت حساب</h2><div id="dyacAuthPanel"></div><div class="dyac-note">ورود و بازیابی حساب با ایمیل و رمز عبور انجام می‌شود؛ در این مرحله نیازی به خرید سرویس پیامکی نیست.</div>';if(window.DigiYarAuth&&typeof window.DigiYarAuth.render==='function')window.DigiYarAuth.render($('#dyacAuthPanel',c));else $('#dyacAuthPanel',c).textContent='سامانه احراز هویت در حال بارگذاری است.';}
+  if(tab==='finance'){c.innerHTML='<h2>کیف پول و امور مالی</h2><div id="dyacWalletPanel" class="dyac-card"><p class="dyac-membership-loading">در حال دریافت اطلاعات کیف پول…</p></div><h2>کارت مقصد شارژ کیف پول</h2><div id="dyacPaymentInstructionsPanel" class="dyac-card"><p class="dyac-membership-loading">در حال دریافت اطلاعات کارت مقصد…</p></div><h2>افزایش موجودی کیف پول</h2><div class="dyac-card"><p class="dyac-note">شارژ اولیه از طریق کارت‌به‌کارت انجام می‌شود. پس از انتقال وجه، مشخصات تراکنش را ثبت کن. مبلغ فقط پس از بررسی و تأیید مدیر به کیف پول اضافه خواهد شد.</p><form data-wallet-topup class="dyac-form"><label>مبلغ شارژ (تومان)<input name="amountToman" type="number" min="10000" max="1000000000" step="1000" required></label><label>نام پرداخت‌کننده<input name="payerName" minlength="2" maxlength="120" required></label><label>شماره پیگیری انتقال<input name="bankTrackingCode" minlength="4" maxlength="100" required></label><label>تاریخ و ساعت انتقال<input name="transferredAt" type="datetime-local" required></label><label class="wide">توضیحات (اختیاری)<textarea name="note" rows="2" maxlength="500"></textarea></label><button class="dyac-primary" type="submit">ثبت درخواست شارژ</button></form></div><h2>حساب بانکی بازپرداخت</h2><div id="dyacRefundAccountPanel" class="dyac-card"><p class="dyac-membership-loading">در حال دریافت اطلاعات…</p></div><div class="dyac-note">این کارت و شبا فقط برای بازگرداندن وجهی است که هنگام خرید اشتراک از حساب کسر شده اما خرید به علت خطای پرداخت ناموفق مانده است. این اطلاعات برای برداشت یا پرداخت استفاده نمی‌شوند. رمز کارت، CVV2 و تاریخ انقضا را وارد نکن.</div>';loadWallet($('#dyacWalletPanel',page));loadPaymentInstructions($('#dyacPaymentInstructionsPanel',page));loadRefundAccount($('#dyacRefundAccountPanel',page));}
   if(tab==='support')c.innerHTML='<h2>پشتیبانی دیجی‌یار</h2><div class="dyac-card dyac-faq"><details><summary>چطور اطلاعات حسابم را ویرایش کنم؟</summary><p>از زبانه اطلاعات فردی، فیلدها را ویرایش و ذخیره کن.</p></details><details><summary>چطور نشانی اضافه کنم؟</summary><p>به زبانه آدرس‌ها برو و گزینه افزودن نشانی جدید را انتخاب کن.</p></details><details><summary>اطلاعات حساب کجا ذخیره می‌شود؟</summary><p>در نسخه فعلی روی همین دستگاه و مرورگر ذخیره می‌شود.</p></details><details><summary>چطور مشکل را گزارش کنم؟</summary><p>از منوی اصلی دیجی‌یار، بخش حساب من و گزارش مشکل به پشتیبانی را باز کن.</p></details></div>';
   c.scrollTop=0;
  }
  function close(){page.remove();main.hidden=page.dataset.oldMainHidden==='true';if(nav){nav.hidden=page.dataset.oldNavHidden==='true';nav.style.display=page.dataset.oldNavDisplay||'';}}
- render('personal');
+ window.addEventListener('digiyar:open-signup',function(){if($('#dyAccountPage'))render('personal');});
+ render('account');
+ fetch('/api/account/profile',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'profile_load_failed');return d;}).then(d=>{if(!d.profile)return;const server=d.profile,pr=readProfile();const parts=String(server.displayName||'').trim().split(/\s+/);if(server.displayName){pr.name=parts.shift()||'';pr.family=parts.join(' ');}if(server.phone)pr.phone=server.phone;if(server.birthDate)pr.birthDate=server.birthDate;saveProfile(pr);const form=$('[data-profile-form]',page);if(form){['name','family','phone','birthDate'].forEach(k=>{if(form.elements[k])form.elements[k].value=pr[k]||'';});}$('.dyac-identity strong',page).textContent=(pr.name+' '+pr.family).trim()||'کاربر دیجی‌یار';$('.dyac-identity small',page).textContent=pr.phone||'اطلاعات تماس ثبت نشده';}).catch(()=>{});
 }
 document.addEventListener('click',function(e){const b=e.target.closest('#v6FooterNav [data-v6-action="account"]');if(!b)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();if($('#dyAccountPage'))return;mount();},true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#dyAccountPage')){$('#dyAccountPage [data-back]')?.click()}});

@@ -86,7 +86,7 @@ test('login sets Secure HttpOnly host-only cookies and never returns raw tokens'
   const res = await invoke({ body: { email: 'user@example.com', password: 'long-password' } });
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.signedIn, true);
-  assert.deepEqual(res.body.user, { id: 'user-1', email: 'user@example.com', phone: null });
+  assert.deepEqual(res.body.user, { id: 'user-1', email: 'user@example.com', phone: null, provider: 'email' });
   assert.equal(JSON.stringify(res.body).includes('access-secret'), false);
   assert.equal(JSON.stringify(res.body).includes('refresh-secret'), false);
   assert.match(res.headers['cache-control'], /no-store/);
@@ -177,7 +177,7 @@ test('status validates the cookie with Supabase and returns only a sanitized use
   });
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.signedIn, true);
-  assert.deepEqual(res.body.user, { id: 'user-1', email: 'user@example.com', phone: null });
+  assert.deepEqual(res.body.user, { id: 'user-1', email: 'user@example.com', phone: null, provider: 'email' });
   assert.equal(JSON.stringify(res.body).includes('valid-access'), false);
 });
 

@@ -1,7 +1,7 @@
 'use strict';
 
 const { resolveEntitlements } = require('../_lib/membership-entitlements');
-const { applyCors, send, getAuthenticatedUser, supabaseGet } = require('../_lib/membership-http');
+const { applyCors, send, getAuthenticatedUser, readCookie } = require('../_lib/membership-http');
 
 module.exports = async function membershipAccess(req, res) {
   if (!applyCors(req, res, 'GET, OPTIONS')) return send(res, 403, { error: 'origin_not_allowed' });
@@ -12,7 +12,10 @@ module.exports = async function membershipAccess(req, res) {
   if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed' });
 
   try {
-    const context = await getAuthenticatedUser(req);
+    const context = await getAuthenticatedUser(req, process.env, { requireServiceKey: false });
+    const bearer = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
+    const token = bearer ? bearer[1].trim() : readCookie(req.headers.cookie, '__Host-dy_access');
+    if (!token) return send(res, 401, { error: 'authentication_required' });
     const now = new Date().toISOString();
     const query = new URLSearchParams({
       select: 'plan_id,status,starts_at,ends_at',
@@ -23,7 +26,12 @@ module.exports = async function membershipAccess(req, res) {
       order: 'ends_at.desc',
       limit: '1'
     });
-    const rows = await supabaseGet(context.supabaseUrl, context.serviceKey, 'user_subscriptions', query.toString());
+    const response = await fetch(context.supabaseUrl + '/rest/v1/user_subscriptions?' + query.toString(), {
+      headers: { apikey: context.anonKey, Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!response.ok) throw Object.assign(new Error('membership_database_' + response.status), { status: response.status });
+    const rows = await response.json();
     const entitlements = resolveEntitlements(Array.isArray(rows) ? rows[0] : null);
     return send(res, 200, {
       userId: context.user.id,
@@ -35,7 +43,7 @@ module.exports = async function membershipAccess(req, res) {
         endsAt: entitlements.endsAt
       },
       features: entitlements.features.map(id => ({ id, enabled: true })),
-      paymentEnabled: Boolean(process.env.ZARINPAL_MERCHANT_ID && process.env.SUPABASE_URL && (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY) && process.env.SUPABASE_SERVICE_ROLE_KEY)
+      paymentEnabled: Boolean(process.env.SUPABASE_URL && (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY))
     });
   } catch (error) {
     const status = Number(error && error.status) || 502;

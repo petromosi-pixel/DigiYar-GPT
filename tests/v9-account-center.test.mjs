@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const account = fs.readFileSync('js/v8-account-page.js', 'utf8');
+const menu = fs.readFileSync('js/v8-menu-page.js', 'utf8');
+assert.match(account, /fetch\('\/api\/account\/profile'/, 'profile form must read the authenticated server profile');
+assert.doesNotMatch(account, /data-tab="security"|امنیت حساب/, 'the removed security tab must stay absent');
+assert.match(account, /data-auth-view="login"/, 'account tab must expose the current authentication view');
+assert.match(account, /method:'PATCH'/, 'profile form must persist changes through the authenticated API');
+assert.match(account, /fetch\('\/api\/billing\/wallet'/, 'finance tab must use the authenticated wallet endpoint');
+assert.match(account, /data-wallet-refresh/, 'finance tab must allow retrying wallet reads');
+assert.match(menu, /fetch\('\/api\/billing\/wallet'/, 'menu wallet must use the authenticated wallet endpoint');
+assert.match(menu, /data-wallet-refresh/, 'menu wallet must allow retrying wallet reads');
+assert.match(menu, /key==='membership'/, 'membership navigation must remain connected');
+assert.match(menu, /key==='pricewatch'/, 'price watch navigation must remain connected');
+assert.match(menu, /key==='compare'/, 'comparison navigation must remain connected');
+console.log('V9 account center contract tests passed.');
