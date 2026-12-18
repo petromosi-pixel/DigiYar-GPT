@@ -136,7 +136,7 @@
     if (root.document.getElementById('dyac-auth-style')) return;
     var style = root.document.createElement('style');
     style.id = 'dyac-auth-style';
-    style.textContent = '.dyac-auth-form{display:grid;gap:12px;margin:12px 0}.dyac-auth-form label{display:grid;gap:7px;font-size:12px;font-weight:700}.dyac-auth-form input{width:100%;box-sizing:border-box;border:1px solid var(--dy-border,#d6dfec);border-radius:9px;padding:12px;background:var(--dy-control,#fff);color:var(--dy-text,#24334c);font:inherit;font-size:13px}.dyac-auth-form .dyac-primary{width:100%}.dyac-auth-actions{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.dyac-auth-link{border:0;background:transparent;color:var(--dy-primary,#2a4169);font:inherit;font-size:12px;padding:10px 0;cursor:pointer}.dyac-auth-status{min-height:22px;font-size:12px;line-height:1.8;color:var(--dy-primary,#2a4169)}.dyac-auth-status[data-error=true]{color:#c62828}.dyac-auth-form button:disabled{opacity:.6;cursor:wait}';
+    style.textContent = '.dyac-auth-form{display:grid;gap:12px;margin:12px 0}.dyac-auth-form label{display:grid;gap:7px;font-size:12px;font-weight:700}.dyac-auth-form input{width:100%;box-sizing:border-box;border:1px solid var(--dy-border,#d6dfec);border-radius:9px;padding:12px;background:var(--dy-control,#fff);color:var(--dy-text,#24334c);font:inherit;font-size:13px}.dyac-auth-form .dyac-primary{width:100%}.dyac-auth-actions{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.dyac-auth-link{border:0;background:transparent;color:#1769d2;font:inherit;font-size:12px;padding:10px 0;cursor:pointer}.dyac-auth-status{min-height:22px;font-size:12px;line-height:1.8;color:var(--dy-primary,#2a4169)}.dyac-auth-status[data-error=true]{color:#c62828}.dyac-auth-form button:disabled{opacity:.6;cursor:wait}.dyac-login-methods{display:flex;gap:10px;width:100%;margin:12px 0}.dyac-login-methods>button{flex:1;min-width:0;min-height:46px;margin:0!important;font-size:13px;white-space:nowrap}.dyac-login-methods .dyac-google-button{background:#fff!important;color:#3c4043!important;border:1px solid #dadce0!important;box-shadow:0 1px 2px #00000012!important}.dyac-login-methods .dyac-google-button:hover{background:#f8faff!important}.dyac-login-methods .dyac-username-button{background:var(--dy-primary,#263e65)!important;color:#fff!important}@media(max-width:420px){.dyac-login-methods{gap:7px}.dyac-login-methods>button{font-size:11px;padding:9px 5px}}';
     root.document.head.appendChild(style);
   }
   async function init() {
@@ -193,7 +193,7 @@
     } else if (view === 'recover') {
       container.innerHTML = '<h2>بازیابی رمز عبور</h2><form class="dyac-auth-form" data-auth-form="recover"><label>ایمیل حساب<input name="email" type="email" autocomplete="email" required></label><button class="dyac-primary" type="submit">ارسال لینک بازیابی</button></form><button type="button" class="dyac-auth-link" data-auth-mode="login">بازگشت به ورود</button><p class="dyac-auth-status" data-auth-status role="status"></p>';
     } else {
-      container.innerHTML = '<h2>ورود به حساب کاربری</h2><button type="button" class="dyac-primary" data-auth-google>ورود با حساب Google</button><p class="dyac-note">برای ورود با Gmail، حساب Google خود را در صفحهٔ رسمی گوگل انتخاب کن.</p><form class="dyac-auth-form" data-auth-form="login"><label>ایمیل<input name="email" type="email" autocomplete="email" required></label><label>رمز عبور<input name="password" type="password" minlength="8" maxlength="72" autocomplete="current-password" required></label><button class="dyac-primary" type="submit">ورود با ایمیل</button></form><div class="dyac-auth-actions"><button type="button" class="dyac-auth-link" data-auth-mode="signup">ساخت حساب جدید</button><button type="button" class="dyac-auth-link" data-auth-mode="recover">فراموشی رمز عبور</button></div><p class="dyac-auth-status" data-auth-status role="status"></p>';
+      container.innerHTML = '<h2>ورود به حساب کاربری</h2><form class="dyac-auth-form" data-auth-form="login"><label>نام کاربری (ایمیل)<input name="username" type="email" autocomplete="username" required></label><label>رمز عبور<input name="password" type="password" minlength="8" maxlength="72" autocomplete="current-password" required></label><div class="dyac-login-methods"><button class="dyac-primary dyac-username-button" type="submit">🔐 ورود با نام کاربری</button><button type="button" class="dyac-primary dyac-google-button" data-auth-google>🌐 ورود با حساب گوگل</button></div></form><div class="dyac-auth-actions"><button type="button" class="dyac-auth-link" data-auth-mode="signup">ایجاد حساب</button><button type="button" class="dyac-auth-link" data-auth-mode="recover">بازیابی رمز عبور</button></div><p class="dyac-auth-status" data-auth-status role="status"></p>';
     }
   }
   function render(container) {
@@ -211,7 +211,7 @@
       setStatus(container, 'در حال انجام…', false);
       try {
         if (action === 'login') {
-          var login = await request('login', { email: data.get('email'), password: data.get('password') });
+          var login = await request('login', { email: data.get('username'), password: data.get('password') });
           if (!login.signedIn) throw Object.assign(new Error('invalid_login_response'), { code: 'invalid_login_response' });
           setState(login); recoveryMode = false; paint(container); setStatus(container, 'با موفقیت وارد حساب شدی.', false);
         } else if (action === 'signup') {
@@ -242,7 +242,7 @@
       var googleButton = event.target.closest('[data-auth-google]');
       if (googleButton) {
         googleButton.disabled = true;
-        googleButton.textContent = 'در حال انتقال به Google…';
+        googleButton.textContent = 'در حال انتقال به گوگل…';
         root.location.assign('/api/auth/google');
         return;
       }
