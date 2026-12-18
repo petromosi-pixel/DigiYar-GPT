@@ -38,6 +38,11 @@
     if (changed) publish();
     return getState();
   }
+  function clearAccountLocalData() {
+    ['digiyar-account-profile-v1','digiyar-v5-profile','digiyar-account-addresses-v1'].forEach(function (key) { try { root.localStorage.removeItem(key); } catch (_) {} });
+    try { root.dispatchEvent(new root.CustomEvent('digiyar:account-data-cleared')); } catch (_) {}
+    try { if (typeof root.syncFooterAccountAvatar === 'function') root.syncFooterAccountAvatar(); } catch (_) {}
+  }
   function apiUrl(action) { return SESSION_API + '?action=' + encodeURIComponent(action); }
   async function request(action, body, method) {
     var hostname = String(root.location && root.location.hostname || '').toLowerCase();
@@ -252,6 +257,7 @@
       if (next === 'logout') {
         try {
           await request('logout', {});
+          clearAccountLocalData();
           setState({ signedIn: false, user: null }); recoveryMode = false;
         } catch (error) {
           paint(container);
@@ -291,6 +297,7 @@
     refresh: function () { return loadStatus({ allowRefresh: true }); },
     signOut: async function () {
       await request('logout', {});
+      clearAccountLocalData();
       setState({ signedIn: false, user: null });
       return true;
     }
