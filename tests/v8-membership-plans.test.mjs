@@ -64,7 +64,9 @@ test('API authorization is server-side through the shared cookie/Bearer auth lay
  const shared=readFileSync(new URL('../api/_lib/membership-http.js',import.meta.url),'utf8');
  assert.match(api,/getAuthenticatedUser\(req, process\.env, \{ requireServiceKey: false \}\)/);
  assert.match(shared,/auth\/v1\/user/);
- assert.match(api,/Authorization: 'Bearer ' \+ token/);\n assert.match(api,/context\.anonKey/);\n assert.doesNotMatch(api,/SUPABASE_SERVICE_ROLE_KEY/);
+ assert.match(api,/Authorization: 'Bearer ' \+ token/);
+ assert.match(api,/context\.anonKey/);
+ assert.doesNotMatch(api,/SUPABASE_SERVICE_ROLE_KEY/);
  assert.match(api,/membership_backend_unavailable/);
  assert.doesNotMatch(api,/localStorage|user_metadata|paymentEnabled:true/);
 });
