@@ -89,14 +89,15 @@ test('wallet summary rejects unauthenticated requests before calling the databas
   });
 });
 
-test('card top-up request uses the verified user and awaits manual review', async()=>{
+test('card top-up request is sent to the verified user Edge Function and awaits manual review', async()=>{
   await withEnv(async(url,options)=>{
     if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>user};
-    assert.equal(rpcName(url),'billing_create_manual_transfer_request');
+    assert.equal(String(url),'https://sample.supabase.co/functions/v1/digiyar-billing-user/card-transfer');
+    assert.equal(options.headers.Authorization,'Bearer preview-token');
     const body=JSON.parse(options.body);
-    assert.equal(body.p_user_id,user.id); assert.equal(body.p_request_type,'wallet_topup');
-    assert.equal(body.p_amount_toman,250000); assert.equal(body.p_plan_id,null);
-    return {ok:true,json:async()=>({request_id:'req-1',status:'pending_review',amount_toman:250000,request_type:'wallet_topup'})};
+    assert.equal(body.requestType,'wallet_topup');
+    assert.equal(body.amountToman,250000); assert.equal(body.planId,null);
+    return {ok:true,status:202,json:async()=>({success:true,requestId:'req-1',status:'pending_review',amountToman:250000,requestType:'wallet_topup'})};
   },async()=>{
     const res=responseRecorder();
     await billingApi(req('POST',{requestType:'wallet_topup',amountToman:250000,bankTrackingCode:'TRX123456',payerName:'Test User',transferredAt:'2026-12-04T10:00:00Z'},user.email,'/api/billing/card-transfer'),res);
@@ -118,22 +119,18 @@ test('direct card-transfer subscription ignores client amount and snapshots serv
   });
 });
 
-test('wallet checkout ignores client amount and reports insufficient funds without activating a plan', async()=>{
-  let calls=0;
+test('wallet checkout delegates payment to the verified user Edge Function and reports insufficient funds', async()=>{
   await withEnv(async(url,options)=>{
     if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>user};
-    const name=rpcName(url); calls++;
-    if(name==='billing_create_wallet_subscription_order') {
-      const body=JSON.parse(options.body); assert.equal(body.p_user_id,user.id);
-      assert.equal(body.p_plan_id,'commercial'); assert.equal(body.p_months,6);
-      return {ok:true,json:async()=>({order_id:'order-1',amount_toman:900000,balance_toman:200000})};
-    }
-    assert.equal(name,'billing_pay_wallet_subscription_order');
-    return {ok:true,json:async()=>({paid:false,insufficient_funds:true,amount_toman:900000,balance_toman:200000})};
+    assert.equal(String(url),'https://sample.supabase.co/functions/v1/digiyar-billing-user/wallet-checkout');
+    assert.equal(options.headers.Authorization,'Bearer preview-token');
+    const body=JSON.parse(options.body);
+    assert.equal(body.planId,'commercial'); assert.equal(body.months,6);
+    return {ok:false,status:402,json:async()=>({success:false,insufficientFunds:true,orderId:'order-1',amountToman:900000,balanceToman:200000})};
   },async()=>{
     const res=responseRecorder();
     await billingApi(req('POST',{planId:'commercial',months:6,amountToman:1},user.email,'/api/billing/wallet/checkout'),res);
-    assert.equal(calls,2); assert.equal(res.statusCode,402);
+    assert.equal(res.statusCode,402);
     assert.equal(res.body.insufficientFunds,true); assert.equal(res.body.balanceToman,200000);
   });
 });
@@ -232,10 +229,19 @@ test('admin review is tied to verified admin identity and calls the approval RPC
   });
 });
 
-test('payment instructions are served only after authentication and require a valid 16-digit destination card', async()=>{
-  await withEnv(authFetch(user),async()=>{
+test('payment instructions use user-scoped pricing reads and require a valid 16-digit destination card', async()=>{
+  await withEnv(async(url,options)=>{
+    if(String(url).endsWith('/auth/v1/user')) return {ok:true,json:async()=>user};
+    if(String(url).includes('/membership_plan_pricing?')) {
+      assert.equal(options.headers.Authorization,'Bearer preview-token');
+      return {ok:true,json:async()=>[{plan_id:'professional',enabled:true},{plan_id:'commercial',enabled:true}]};
+    }
+    if(String(url).includes('/membership_discount_rules?')) return {ok:true,json:async()=>[1,3,6,9,12].map(months=>({months}))};
+    throw new Error('unexpected_fetch:'+url);
+  },async()=>{
     const res=responseRecorder(); await billingApi(req('GET',{},user.email,'/api/billing/payment-instructions'),res);
     assert.equal(res.statusCode,200); assert.equal(res.body.available,true);
+    assert.equal(res.body.submissionEnabled,true);
     assert.equal(res.body.instructions.cardNumber,'1234567812345678');
   });
 });
