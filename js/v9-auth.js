@@ -36,6 +36,7 @@
       (state.user && state.user.email || '') !== (next.user && next.user.email || '') ||
       (state.user && state.user.phone || '') !== (next.user && next.user.phone || '') ||
       (state.user && state.user.provider || 'email') !== (next.user && next.user.provider || 'email');
+    if (state.signedIn && !next.signedIn) clearAccountLocalData();
     state = next;
     if (changed) publish();
     return getState();
