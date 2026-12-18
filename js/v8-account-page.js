@@ -64,7 +64,7 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
    e.preventDefault();
    if(!activeUserId()){notice('برای ثبت حساب بازپرداخت ابتدا وارد حساب شو.');return;}
    const f=e.target,b=f.querySelector('[type="submit"]');
-   const payload={accountHolderName:f.elements.accountHolderName.value.trim(),bankName:f.elements.bankName.value.trim(),cardNumber:f.elements.cardNumber.value.replace(/\\D/g,''),iban:f.elements.iban.value.replace(/\\s+/g,'').toUpperCase()};
+   const payload={accountHolderName:f.elements.accountHolderName.value.trim(),bankName:f.elements.bankName.value.trim(),cardNumber:f.elements.cardNumber.value.replace(/\D/g,''),iban:f.elements.iban.value.replace(/\s+/g,'').toUpperCase()};
    if(b){b.disabled=true;b.textContent='در حال ذخیره…';}
    fetch('/api/account/refund-bank-account',{method:'PUT',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)})
     .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'refund_account_save_failed');return d;})
@@ -83,7 +83,7 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
    .then(d=>{
     const current=window.DigiYarAuth&&window.DigiYarAuth.getState?window.DigiYarAuth.getState():null;
     if(!current||!current.signedIn||String(current.userId)!==userId||!d.profile)return;
-    const server=d.profile,pr=readProfile(),parts=String(server.displayName||'').trim().split(/\\s+/);
+    const server=d.profile,pr=readProfile(),parts=String(server.displayName||'').trim().split(/\s+/);
     if(server.displayName){pr.name=parts.shift()||'';pr.family=parts.join(' ');}
     if(server.email)pr.email=server.email;
     if(server.phone)pr.phone=server.phone;
