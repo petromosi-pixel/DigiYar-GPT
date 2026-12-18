@@ -133,10 +133,17 @@
     if (!access || !refresh) return;
     try {
       var established = await request('establish', { accessToken: access, refreshToken: refresh });
-      if (established.signedIn && established.user) setState(established);
+      if (established.signedIn && established.user) {
+        setState(established);
+        var popupCallback = new URLSearchParams(String(root.location && root.location.search || '')).get('oauth_popup') === '1';
+        if (popupCallback && root.opener && !root.opener.closed) {
+          try { root.opener.postMessage({ type: 'digiyar:oauth-complete' }, root.location.origin); } catch (_) {}
+          root.setTimeout(function () { try { root.close(); } catch (_) {} }, 250);
+        }
+      }
       if (type === 'recovery') recoveryMode = true;
     } finally {
-      try { root.history.replaceState({}, root.document.title, root.location.pathname + root.location.search); } catch (_) {}
+      try { root.history.replaceState({}, root.document.title, root.location.pathname + (new URLSearchParams(String(root.location && root.location.search || '')).get('oauth_popup') === '1' ? '' : root.location.search)); } catch (_) {}
     }
   }
   function addStyles() {
@@ -249,8 +256,19 @@
       var googleButton = event.target.closest('[data-auth-google]');
       if (googleButton) {
         googleButton.disabled = true;
-        googleButton.textContent = 'در حال انتقال به گوگل…';
-        root.location.assign('/api/auth/google');
+        googleButton.textContent = 'در حال باز کردن پنجره گوگل…';
+        var popup = null;
+        try {
+          popup = root.open('/api/auth/google?popup=1', 'digiyar-google-oauth',
+            'popup=yes,width=520,height=680,resizable=yes,scrollbars=yes');
+        } catch (_) {}
+        if (!popup) {
+          googleButton.disabled = false;
+          googleButton.textContent = 'ورود با حساب گوگل';
+          setStatus(container, 'مرورگر پنجره ورود گوگل را مسدود کرد؛ اجازه بازشدن پنجره را فعال کن.', true);
+          return;
+        }
+        setStatus(container, 'ورود گوگل در پنجره جداگانه در حال انجام است…', false);
         return;
       }
       var mode = event.target.closest('[data-auth-mode]');
@@ -280,6 +298,16 @@
     });
     root.addEventListener('digiyar:auth-state-changed', function () { paint(container); });
     paint(container);
+  }
+
+  if (root.addEventListener) {
+    root.addEventListener('message', function (event) {
+      if (!event || event.origin !== root.location.origin || !event.data || event.data.type !== 'digiyar:oauth-complete') return;
+      loadStatus({ allowRefresh: true }).then(function (data) {
+        if (data && data.signedIn) setState(data);
+        publish();
+      }).catch(function () {});
+    });
   }
 
   if (typeof root.BroadcastChannel === 'function') {
