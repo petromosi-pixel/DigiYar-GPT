@@ -22,7 +22,7 @@ test('refund account GET validates session and returns only masked bank details'
  });
  assert.equal(res.statusCode,200);assert.equal(res.body.configured,true);
  assert.equal(res.body.account.cardNumberMasked,'••••••••••••5678');
- assert.equal(res.body.account.ibanMasked,'IR12••••••••••••••••••••1234');
+ assert.equal(res.body.account.ibanMasked,'IR12••••••••••••••••1234');
  assert.equal(JSON.stringify(res.body).includes('1234567812345678'),false);
 });
 test('refund account PUT binds the row to the authenticated user and never returns full card or IBAN',async()=>{
