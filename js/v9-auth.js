@@ -139,7 +139,7 @@
       var established = await request('establish', { accessToken: access, refreshToken: refresh });
       if (established.signedIn && established.user) {
         setState(established);
-        var popupCallback = new URLSearchParams(String(root.location && root.location.search || '')).get('oauth_popup') === '1';
+        var popupCallback = !!(root.opener && !root.opener.closed);
         if (popupCallback && root.opener && !root.opener.closed) {
           try { root.opener.postMessage({ type: 'digiyar:oauth-complete' }, root.location.origin); } catch (_) {}
           root.setTimeout(function () { try { root.close(); } catch (_) {} }, 250);
@@ -147,7 +147,7 @@
       }
       if (type === 'recovery') recoveryMode = true;
     } finally {
-      try { root.history.replaceState({}, root.document.title, root.location.pathname + (new URLSearchParams(String(root.location && root.location.search || '')).get('oauth_popup') === '1' ? '' : root.location.search)); } catch (_) {}
+      try { root.history.replaceState({}, root.document.title, root.location.pathname + root.location.search); } catch (_) {}
     }
   }
   function addStyles() {
