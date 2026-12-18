@@ -66,7 +66,7 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
    const f=e.target,b=f.querySelector('[type="submit"]');
    const payload={accountHolderName:f.elements.accountHolderName.value.trim(),bankName:f.elements.bankName.value.trim(),cardNumber:f.elements.cardNumber.value.replace(/\D/g,''),iban:f.elements.iban.value.replace(/\s+/g,'').toUpperCase()};
    if(b){b.disabled=true;b.textContent='در حال ذخیره…';}
-   fetch('/api/account/refund-bank-account',{method:'PUT',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)})
+   fetch('/api/account/profile?resource=refund-bank-account',{method:'PUT',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)})
     .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'refund_account_save_failed');return d;})
     .then(d=>{const p=$('#dyacRefundAccountPanel',page);if(p){p.innerHTML='<div class="dyac-row"><span>کارت ثبت‌شده</span><b>'+esc(d.account.cardNumberMasked)+'</b></div><div class="dyac-row"><span>شبای ثبت‌شده</span><b>'+esc(d.account.ibanMasked)+'</b></div><div class="dyac-row"><span>بانک</span><b>'+esc(d.account.bankName)+'</b></div><p class="dyac-note">اطلاعات حساب بازپرداخت ذخیره شد. برای ویرایش، فرم را دوباره باز کن.</p><button type="button" class="dyac-primary" data-refund-refresh>ویرایش اطلاعات</button>';}notice('حساب بانکی بازپرداخت با موفقیت ذخیره شد.');})
     .catch(()=>notice('ذخیره حساب بازپرداخت ناموفق بود؛ شماره کارت و شبای واردشده را بررسی کن.'))
@@ -120,7 +120,7 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
  function loadRefundAccount(panel){
   if(!panel)return;
   panel.innerHTML='<p class="dyac-membership-loading">در حال بررسی حساب بازپرداخت…</p>';
-  fetch('/api/account/refund-bank-account',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
+  fetch('/api/account/profile?resource=refund-bank-account',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
    .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'refund_account_load_failed');return d;})
    .then(d=>{
     const a=d.account;
