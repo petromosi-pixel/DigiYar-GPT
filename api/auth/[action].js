@@ -45,12 +45,14 @@ module.exports = async function authHandler(req, res) {
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
     let originHost = '';
     try { originHost = new URL(origin).hostname.toLowerCase(); } catch (_) {}
-    const isProduction = host === 'digi-yar-core.vercel.app' || originHost === 'digi-yar-core.vercel.app';
     const previewPattern = /^digi-yar-core-[a-z0-9-]+-digi-yar\.vercel\.app$/i;
-    if (!isProduction && !previewPattern.test(host) && !previewPattern.test(originHost)) return send(res, 403, { error: 'origin_not_allowed' });
+    const isProduction = host === 'digi-yar-core.vercel.app' || originHost === 'digi-yar-core.vercel.app';
+    const previewHost = previewPattern.test(originHost) ? originHost : (previewPattern.test(host) ? host : '');
+    if (!isProduction && !previewHost) return send(res, 403, { error: 'origin_not_allowed' });
+    const callbackOrigin = isProduction ? PRODUCTION_ORIGIN : 'https://' + previewHost;
     const url = new URL(base + '/auth/v1/authorize');
     url.searchParams.set('provider', 'google');
-    url.searchParams.set('redirect_to', PRODUCTION_ORIGIN + '/');
+    url.searchParams.set('redirect_to', callbackOrigin + '/');
     url.searchParams.set('scopes', 'openid email profile');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Cache-Control', 'no-store, max-age=0');
