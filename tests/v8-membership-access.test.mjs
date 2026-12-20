@@ -23,7 +23,10 @@ test('unavailable API fails closed instead of trusting a local plan selection',a
 });
 test('account page includes a dedicated subscription tab linked to the upgrade page',()=>{
  assert.match(account,/data-tab="membership">اشتراک/);assert.match(account,/renderMembership\(c\)/);assert.match(account,/data-upgrade-membership/);assert.match(account,/DigiYarMembershipOpen/);
- assert.match(html,/js\/v8-membership-access\.js/);\n const api=readFileSync(new URL('../api/membership/access.js',import.meta.url),'utf8');\n assert.match(api,/if \(EARLY_ACCESS_FREE\)/);\n assert.match(api,/userId: null/);
+ assert.match(html,/js\/v8-membership-access\.js/);
+ const api=readFileSync(new URL('../api/membership/access.js',import.meta.url),'utf8');
+ assert.match(api,/if \(EARLY_ACCESS_FREE\)/);
+ assert.match(api,/userId: null/);
 });
 
 test('delegated premium action gate prevents clicks without a confirmed server entitlement',async()=>{
