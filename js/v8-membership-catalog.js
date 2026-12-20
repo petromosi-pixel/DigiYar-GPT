@@ -23,10 +23,10 @@
  };
  var plans={
   base:{title:'پایه',monthlyPrice:0,features:['hooshyar_search','store_directory','deal_feed','verified_store_routes']},
-  professional:{title:'حرفه‌ای',monthlyPrice:199000,features:['hooshyar_search','store_directory','deal_feed','verified_store_routes','conversational_intent','semantic_product_search','product_cards','advanced_product_filters','multi_store_comparison']},
-  commercial:{title:'تجاری',monthlyPrice:499000,features:['hooshyar_search','store_directory','deal_feed','verified_store_routes','conversational_intent','semantic_product_search','product_cards','advanced_product_filters','multi_store_comparison','extended_store_catalog','personalized_ranking','price_stock_alerts','advanced_comparison']}
+  professional:{title:'حرفه‌ای',monthlyPrice:99000,features:['hooshyar_search','store_directory','deal_feed','verified_store_routes','conversational_intent','semantic_product_search','product_cards','advanced_product_filters','multi_store_comparison']},
+  commercial:{title:'تجاری',monthlyPrice:159000,features:['hooshyar_search','store_directory','deal_feed','verified_store_routes','conversational_intent','semantic_product_search','product_cards','advanced_product_filters','multi_store_comparison','extended_store_catalog','personalized_ranking','price_stock_alerts','advanced_comparison']}
  };
- var discounts={1:0,3:8,6:15,9:21,12:28};
+ var discounts={1:0,3:5,6:12,9:15,12:20};
  Object.keys(features).forEach(function(k){Object.freeze(features[k])});
  Object.keys(plans).forEach(function(k){Object.freeze(plans[k].features);Object.freeze(plans[k])});
  return Object.freeze({version:'1.0.0',features:Object.freeze(features),plans:Object.freeze(plans),discounts:Object.freeze(discounts),planLabels:Object.freeze({base:'پایه',professional:'حرفه‌ای',commercial:'تجاری'})});
