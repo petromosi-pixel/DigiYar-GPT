@@ -64,7 +64,7 @@ function applyMembershipPlanView(planId){
   button.setAttribute('aria-label',CATALOG.planLabels[tier]+(tier===planId?'، اشتراک فعلی':rank[tier]>rank[planId]?'، گزینهٔ ارتقا':'، سطح پایین‌تر'));
  });
  var title=root.querySelector('.v8-membership-heading h2');
- if(title)title.textContent=planId==='commercial'?'امکانات اشتراک تجاری شما':planId==='professional'?'مقایسهٔ حرفه‌ای فعلی با سطح تجاری':'انتخاب مسیر ارتقای اشتراک';
+ if(title)title.textContent='امکانات دیجی‌یار';
 }
 renderFeatureMatrix();
 renderEarlyAccessNotice();
