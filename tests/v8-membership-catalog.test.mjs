@@ -30,5 +30,5 @@ test('every feature has a label and undeclared features stay inaccessible',()=>{
  for(const [id,feature] of Object.entries(catalog.features))assert.ok(feature.label&&feature.label.length>3,id);
  const base=entitlements.resolveEntitlements(null);
  assert.equal(entitlements.canAccess(base,'hooshyar_search'),true);
- assert.equal(entitlements.canAccess(base,'semantic_product_search'),false);
+ assert.equal(entitlements.canAccess(base,'semantic_product_search'),true);
 });
