@@ -20,7 +20,13 @@ test('catalog retains approved discounts and server prices',()=>{
  assert.equal(pricing.calculateMembershipPrice('professional',6).amountToman,522720);
  assert.equal(pricing.calculateMembershipPrice('commercial',12).amountToman,1526400);
 });
-test('early access grants every catalog feature to users without a paid subscription',()=>{\n const access=entitlements.resolveEntitlements(null);\n assert.equal(access.earlyAccessFree,true);\n assert.equal(access.isActive,false);\n for(const id of Object.keys(catalog.features))assert.equal(entitlements.canAccess(access,id),true,id);\n});\ntest('every feature has a label and undeclared features stay inaccessible',()=>{
+test('early access grants every catalog feature to users without a paid subscription',()=>{
+ const access=entitlements.resolveEntitlements(null);
+ assert.equal(access.earlyAccessFree,true);
+ assert.equal(access.isActive,false);
+ for(const id of Object.keys(catalog.features))assert.equal(entitlements.canAccess(access,id),true,id);
+});
+test('every feature has a label and undeclared features stay inaccessible',()=>{
  for(const [id,feature] of Object.entries(catalog.features))assert.ok(feature.label&&feature.label.length>3,id);
  const base=entitlements.resolveEntitlements(null);
  assert.equal(entitlements.canAccess(base,'hooshyar_search'),true);
