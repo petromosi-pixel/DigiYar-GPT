@@ -40,11 +40,11 @@ test('selecting a tier guides the user to the highlighted duration step and tota
 });
 test('duration pricing keeps the agreed plan prices and discounts',()=>{
  assert.match(js,/window\.DigiYarMembershipCatalog/);
- assert.match(catalog,/professional:\{title:'حرفه‌ای',monthlyPrice:199000/);
- assert.match(catalog,/commercial:\{title:'تجاری',monthlyPrice:499000/);
- for(const [months,discount] of [[1,0],[3,8],[6,15],[9,21],[12,28]])assert.match(catalog,new RegExp(months+':'+discount));
+ assert.match(catalog,/professional:\{title:'حرفه‌ای',monthlyPrice:99000/);
+ assert.match(catalog,/commercial:\{title:'تجاری',monthlyPrice:159000/);
+ for(const [months,discount] of [[1,0],[3,5],[6,12],[9,15],[12,20]])assert.match(catalog,new RegExp(months+':'+discount));
 });
-test('expired, pending, unknown and future subscriptions never grant paid access',()=>{
+test('free early access grants all defined features without marking a paid subscription active',()=>{\n const access=entitlements.resolveEntitlements(null,now);\n assert.equal(access.planId,'commercial');\n assert.equal(access.planLabel,'دسترسی کامل رایگان');\n assert.equal(access.isActive,false);\n assert.equal(access.earlyAccessFree,true);\n for(const id of Object.keys(entitlements.FEATURES))assert.equal(entitlements.canAccess(access,id),true,id);\n});\ntest('paid entitlement validation remains available when early access is explicitly disabled',()=>{
  for(const sub of [null,{plan_id:'professional',status:'pending',starts_at:'2026-11-01T00:00:00Z',ends_at:'2026-12-01T00:00:00Z'},{plan_id:'professional',status:'active',starts_at:'2026-12-01T00:00:00Z',ends_at:'2027-01-01T00:00:00Z'},{plan_id:'professional',status:'active',starts_at:'2026-10-01T00:00:00Z',ends_at:'2026-11-01T00:00:00Z'},{plan_id:'unknown',status:'active',starts_at:'2026-10-01T00:00:00Z',ends_at:'2026-12-01T00:00:00Z'}]){
   const access=entitlements.resolveEntitlements(sub,now);
   assert.equal(access.planId,'base');
@@ -52,7 +52,7 @@ test('expired, pending, unknown and future subscriptions never grant paid access
   assert.equal(entitlements.canAccess(access,'semantic_product_search'),false);
  }
 });
-test('active professional and commercial subscriptions receive only their defined features',()=>{
+test('professional and commercial subscription feature sets remain defined for the future paid launch',()=>{
  const professional=entitlements.resolveEntitlements({plan_id:'professional',status:'active',starts_at:'2026-11-01T00:00:00Z',ends_at:'2026-12-01T00:00:00Z'},now);
  assert.equal(entitlements.canAccess(professional,'semantic_product_search'),true);
  assert.equal(entitlements.canAccess(professional,'price_stock_alerts'),false);
@@ -85,7 +85,7 @@ test('comparison rows are rendered from the shared catalog, not duplicated HTML 
 });
 
 
-test('live pricing API overrides clearly marked catalog display prices',()=>{
+test('free early access is clearly announced and all payment entry points are hidden',()=>{\n assert.match(js,/دسترسی رایگان به امکانات حرفه‌ای و تجاری/);\n assert.match(js,/تا اطلاع ثانوی می‌توانید از امکانات حرفه‌ای و تجاری دیجی‌یار به‌صورت کاملاً رایگان استفاده کنید/);\n assert.match(js,/durationWrap.hidden=true/);\n assert.match(js,/cost.hidden=true/);\n assert.match(js,/earlyAccessFree:true,paymentEnabled:false/);\n assert.match(js,/pricingStatus:'free_early_access'/);\n});\ntest('live pricing API overrides clearly marked catalog display prices',()=>{
  assert.match(js,/loadDynamicPricing/);
  assert.ok(js.includes('/api/billing/pricing'));
  assert.ok(js.includes('CONFIG.pricingReady'));
