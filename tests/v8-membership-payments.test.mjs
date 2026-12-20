@@ -12,9 +12,9 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js=readFileSync(new URL('../js/v8-membership-plans.js',import.meta.url),'utf8');
 
 test('server pricing matches the published plans and discounts',()=>{
- assert.deepEqual(pricing.calculateMembershipPrice('professional',6),{planId:'professional',months:6,discountPercent:15,baseToman:1194000,amountToman:1014900,amountRial:10149000});
- assert.deepEqual(pricing.calculateMembershipPrice('commercial',12),{planId:'commercial',months:12,discountPercent:28,baseToman:5988000,amountToman:4311360,amountRial:43113600});
- assert.equal(pricing.calculateMembershipPrice('professional',1).amountToman,199000);
+ assert.deepEqual(pricing.calculateMembershipPrice('professional',6),{planId:'professional',months:6,discountPercent:12,baseToman:594000,amountToman:522720,amountRial:5227200});
+ assert.deepEqual(pricing.calculateMembershipPrice('commercial',12),{planId:'commercial',months:12,discountPercent:20,baseToman:1908000,amountToman:1526400,amountRial:15264000});
+ assert.equal(pricing.calculateMembershipPrice('professional',1).amountToman,99000);
  assert.throws(()=>pricing.calculateMembershipPrice('base',1),/invalid_plan_or_duration/);
  assert.throws(()=>pricing.calculateMembershipPrice('professional',2),/invalid_plan_or_duration/);
  assert.throws(()=>pricing.calculateMembershipPrice('unknown',3),/invalid_plan_or_duration/);
@@ -36,11 +36,11 @@ test('payment request uses Rial, validates provider success and builds a trusted
  const fetchMock=async(url,options)=>{
   assert.equal(url,config.requestUrl);
   const body=JSON.parse(options.body);
-  assert.equal(body.amount,10149000);
+  assert.equal(body.amount,5227200);
   assert.equal(body.merchant_id,'merchant');
   return {ok:true,json:async()=>({data:{code:100,authority:'A123456789012345678901234567890123'}})};
  };
- const result=await zarinpal.createPayment({merchantId:'merchant',amountRial:10149000,callbackUrl:'https://example.com/callback',description:'membership',config,fetchImpl:fetchMock});
+ const result=await zarinpal.createPayment({merchantId:'merchant',amountRial:5227200,callbackUrl:'https://example.com/callback',description:'membership',config,fetchImpl:fetchMock});
  assert.equal(result.checkoutUrl,'https://sandbox.zarinpal.com/pg/StartPay/A123456789012345678901234567890123');
 });
 
@@ -81,10 +81,10 @@ test('callback verifies with Zarinpal before invoking atomic subscription activa
  assert.match(verify,/provider_authority/);
 });
 
-test('membership screen exposes the prepared Shaparak/Zarinpal checkout action and requires account auth',()=>{
+test('membership screen announces free early access and blocks payment until deliberate launch',()=>{
  assert.match(html,/v8MembershipCheckoutButton/);
- assert.match(html,/data-payment-method="shaparak"/);
- assert.match(js,/getMembershipAccessToken/);
- assert.match(js,/احراز هویت/);
- assert.match(js,/www\.zarinpal\.com/);
+ assert.match(js,/دسترسی رایگان به امکانات حرفه‌ای و تجاری/);
+ assert.match(js,/earlyAccessFree:true,paymentEnabled:false/);
+ assert.match(checkout,/free_early_access_active/);
+ assert.match(checkout,/DIGIYAR_EARLY_ACCESS_FREE/);
 });
