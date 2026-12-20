@@ -1,11 +1,13 @@
 /* DigiYar membership access bridge. Server response is the only source of paid entitlements. */
 (function(root){
 'use strict';
+var earlyAccessFree=true;
 var state={status:'unknown',planId:'base',planLabel:'پایه',subscription:{active:false,startsAt:null,endsAt:null},features:[],paymentEnabled:false,earlyAccessFree:false};
 var pending=null;
 function publish(){try{root.dispatchEvent(new root.CustomEvent('digiyar:membership-access-updated',{detail:getState()}))}catch(_){}}
 function getState(){return{status:state.status,planId:state.planId,planLabel:state.planLabel,subscription:Object.assign({},state.subscription),features:state.features.slice(),paymentEnabled:state.paymentEnabled,earlyAccessFree:state.earlyAccessFree===true}}
 async function isSignedIn(){
+ if(earlyAccessFree)return true;
  var auth=root.DigiYarAuth;
  if(!auth||typeof auth.getState!=='function')return false;
  try{
