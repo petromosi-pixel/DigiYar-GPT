@@ -20,6 +20,27 @@ var walletPanel=root.querySelector('#v8MembershipWalletPanel'),walletBalance=roo
 var cardTransferPanel=root.querySelector('#v8MembershipCardTransferPanel'),cardInstructions=root.querySelector('#v8MembershipCardInstructions'),cardTransferForm=root.querySelector('#v8MembershipCardTransferForm'),cardTransferSubmit=root.querySelector('#v8MembershipCardTransferSubmit');
 var transferReference=root.querySelector('#v8MembershipTransferReference'),transferPayer=root.querySelector('#v8MembershipTransferPayer'),transferDate=root.querySelector('#v8MembershipTransferDate'),transferNote=root.querySelector('#v8MembershipTransferNote'),topupAmountWrap=root.querySelector('#v8MembershipTopupAmountWrap'),topupAmount=root.querySelector('#v8MembershipTopupAmount');
 var cardTransferPurpose='subscription';
+function renderEarlyAccessNotice(){
+ var heading=root.querySelector('.v8-membership-heading');
+ if(!heading||root.querySelector('[data-membership-early-access]'))return;
+ var notice=document.createElement('section');
+ notice.className='v8-membership-early-access';
+ notice.setAttribute('data-membership-early-access','true');
+ notice.setAttribute('role','status');
+ notice.setAttribute('aria-live','polite');
+ notice.innerHTML='<strong>دسترسی رایگان به امکانات حرفه‌ای و تجاری</strong><p>تا اطلاع ثانوی می‌توانید از امکانات حرفه‌ای و تجاری دیجی‌یار به‌صورت کاملاً رایگان استفاده کنید. در این دوره هیچ هزینه‌ای بابت ارتقای حساب یا اشتراک دریافت نمی‌شود.</p>';
+ heading.insertAdjacentElement('afterend',notice);
+ if(durationWrap)durationWrap.hidden=true;
+ var cost=root.querySelector('#v8MembershipCost');if(cost)cost.hidden=true;
+ if(paymentPanel)paymentPanel.hidden=true;
+ if(paymentTrigger)paymentTrigger.hidden=true;
+ if(walletPanel)walletPanel.hidden=true;
+ if(cardTransferPanel)cardTransferPanel.hidden=true;
+ if(checkoutButton)checkoutButton.hidden=true;
+ var noticeText=root.querySelector('#v8MembershipNotice');
+ if(noticeText)noticeText.textContent='امکانات حرفه‌ای و تجاری تا اطلاع ثانوی رایگان هستند؛ در حال حاضر نیازی به پرداخت یا خرید اشتراک نیست.';
+}
+
 function renderFeatureMatrix(){
  if(!featureRows)return;
  featureRows.innerHTML=Object.keys(CATALOG.features).map(function(id){
@@ -46,6 +67,7 @@ function applyMembershipPlanView(planId){
  if(title)title.textContent=planId==='commercial'?'امکانات اشتراک تجاری شما':planId==='professional'?'مقایسهٔ حرفه‌ای فعلی با سطح تجاری':'انتخاب مسیر ارتقای اشتراک';
 }
 renderFeatureMatrix();
+renderEarlyAccessNotice();
 /* Hide failed logo images cleanly; the adjacent payment-method text remains the fallback. */
 root.querySelectorAll('.v8-payment-logo').forEach(function(img){
  function hideBrokenLogo(){img.hidden=true;img.setAttribute('aria-hidden','true');}
@@ -292,5 +314,5 @@ if(returnStatus){
  if(paymentNote)paymentNote.textContent=returnMessages[returnStatus]||'نتیجهٔ بازگشت از درگاه دریافت شد.';
 }
 window.DigiYarMembershipOpen=open;window.DigiYarMembershipClose=close;
-window.DigiYarMembershipPlans=Object.freeze({version:CONFIG.version,pricingStatus:CONFIG.pricingStatus,paymentEnabled:CONFIG.paymentEnabled,getPlans:function(){return JSON.parse(JSON.stringify(CONFIG.plans))},getSelectedPlan:function(){return selectedPlan},getSelectedDuration:function(){return selectedMonths}});
+window.DigiYarMembershipPlans=Object.freeze({version:CONFIG.version,pricingStatus:'free_early_access',earlyAccessFree:true,paymentEnabled:false,getPlans:function(){return JSON.parse(JSON.stringify(CONFIG.plans))},getSelectedPlan:function(){return selectedPlan},getSelectedDuration:function(){return selectedMonths}});
 })();
