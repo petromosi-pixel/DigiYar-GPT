@@ -36,7 +36,7 @@ module.exports = async function membershipAccess(req, res) {
     return send(res, 200, {
       userId: context.user.id,
       planId: entitlements.planId,
-      planLabel: entitlements.planLabel,
+      planLabel: entitlements.planLabel,\n      earlyAccessFree: entitlements.earlyAccessFree === true,
       subscription: {
         active: entitlements.isActive,
         startsAt: entitlements.startsAt,
