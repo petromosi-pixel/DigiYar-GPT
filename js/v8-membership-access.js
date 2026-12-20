@@ -1,7 +1,7 @@
 /* DigiYar membership access bridge. Server response is the only source of paid entitlements. */
 (function(root){
 'use strict';
-var state={status:'unknown',planId:'base',planLabel:'پایه',subscription:{active:false,startsAt:null,endsAt:null},features:[],paymentEnabled:false};
+var state={status:'unknown',planId:'base',planLabel:'پایه',subscription:{active:false,startsAt:null,endsAt:null},features:[],paymentEnabled:false,earlyAccessFree:false};
 var pending=null;
 function publish(){try{root.dispatchEvent(new root.CustomEvent('digiyar:membership-access-updated',{detail:getState()}))}catch(_){}}
 function getState(){return{status:state.status,planId:state.planId,planLabel:state.planLabel,subscription:Object.assign({},state.subscription),features:state.features.slice(),paymentEnabled:state.paymentEnabled}}
@@ -25,7 +25,7 @@ async function refresh(){
    if(!response.ok)throw new Error('membership_access_unavailable');
    var data=await response.json();
    if(!data||!['base','professional','commercial'].includes(data.planId)||!Array.isArray(data.features))throw new Error('invalid_membership_access_response');
-   state={status:'ready',planId:data.planId,planLabel:data.planLabel||({base:'پایه',professional:'حرفه‌ای',commercial:'تجاری'}[data.planId]),subscription:data.subscription||{active:false,startsAt:null,endsAt:null},features:data.features.filter(function(x){return x&&x.enabled===true&&typeof x.id==='string'}).map(function(x){return x.id}),paymentEnabled:data.paymentEnabled===true};
+   state={status:'ready',planId:data.planId,planLabel:data.planLabel||({base:'پایه',professional:'حرفه‌ای',commercial:'تجاری'}[data.planId]),subscription:data.subscription||{active:false,startsAt:null,endsAt:null},features:data.features.filter(function(x){return x&&x.enabled===true&&typeof x.id==='string'}).map(function(x){return x.id}),paymentEnabled:data.paymentEnabled===true,earlyAccessFree:data.earlyAccessFree===true};
   }catch(_){state={status:'unavailable',planId:'base',planLabel:'پایه',subscription:{active:false,startsAt:null,endsAt:null},features:[],paymentEnabled:false}}
   publish();return getState();
  })();
