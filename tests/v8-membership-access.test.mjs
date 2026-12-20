@@ -13,9 +13,9 @@ test('membership access is read from the authenticated server endpoint and expos
  assert.equal(w.lastFetchOptions.credentials,'same-origin');assert.equal(w.lastFetchOptions.headers.Authorization,undefined);
  assert.equal(state.status,'ready');assert.equal(state.planId,'commercial');assert.equal(state.planLabel,'دسترسی کامل رایگان');assert.equal(state.subscription.active,false);assert.equal(w.DigiYarMembershipAccess.canAccess('semantic_product_search'),true);assert.equal(w.DigiYarMembershipAccess.canAccess('price_stock_alerts'),true);
 });
-test('missing authentication fails closed and never grants paid features',async()=>{
+test('free early access is available without signing in',async()=>{
  const {w}=createWindow({token:null});const state=await w.DigiYarMembershipAccess.refresh();
- assert.equal(state.status,'unauthenticated');assert.equal(w.DigiYarMembershipAccess.canAccess('semantic_product_search'),false);assert.equal(w.DigiYarMembershipAccess.requireFeature('semantic_product_search'),false);assert.equal(w.opened,true);
+ assert.equal(state.status,'ready');assert.equal(w.DigiYarMembershipAccess.canAccess('semantic_product_search'),true);
 });
 test('unavailable API fails closed instead of trusting a local plan selection',async()=>{
  const {w}=createWindow();w.fetch=async()=>({ok:false,json:async()=>({})});const state=await w.DigiYarMembershipAccess.refresh();
@@ -23,7 +23,7 @@ test('unavailable API fails closed instead of trusting a local plan selection',a
 });
 test('account page includes a dedicated subscription tab linked to the upgrade page',()=>{
  assert.match(account,/data-tab="membership">اشتراک/);assert.match(account,/renderMembership\(c\)/);assert.match(account,/data-upgrade-membership/);assert.match(account,/DigiYarMembershipOpen/);
- assert.match(html,/js\/v8-membership-access\.js/);
+ assert.match(html,/js\/v8-membership-access\.js/);\n const api=readFileSync(new URL('../api/membership/access.js',import.meta.url),'utf8');\n assert.match(api,/if \(EARLY_ACCESS_FREE\)/);\n assert.match(api,/userId: null/);
 });
 
 test('delegated premium action gate prevents clicks without a confirmed server entitlement',async()=>{
