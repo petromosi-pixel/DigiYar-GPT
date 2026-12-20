@@ -1,6 +1,6 @@
 'use strict';
 
-const { resolveEntitlements } = require('../_lib/membership-entitlements');
+const { resolveEntitlements, EARLY_ACCESS_FREE } = require('../_lib/membership-entitlements');
 const { applyCors, send, getAuthenticatedUser, readCookie } = require('../_lib/membership-http');
 
 module.exports = async function membershipAccess(req, res) {
@@ -12,6 +12,18 @@ module.exports = async function membershipAccess(req, res) {
   if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed' });
 
   try {
+    if (EARLY_ACCESS_FREE) {
+      const entitlements = resolveEntitlements(null);
+      return send(res, 200, {
+        userId: null,
+        planId: entitlements.planId,
+        planLabel: entitlements.planLabel,
+        earlyAccessFree: true,
+        subscription: { active: false, startsAt: null, endsAt: null },
+        features: entitlements.features.map(id => ({ id, enabled: true })),
+        paymentEnabled: false
+      });
+    }
     const context = await getAuthenticatedUser(req, process.env, { requireServiceKey: false });
     const bearer = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
     const token = bearer ? bearer[1].trim() : readCookie(req.headers.cookie, '__Host-dy_access');
@@ -37,6 +49,7 @@ module.exports = async function membershipAccess(req, res) {
       userId: context.user.id,
       planId: entitlements.planId,
       planLabel: entitlements.planLabel,
+      earlyAccessFree: entitlements.earlyAccessFree === true,
       subscription: {
         active: entitlements.isActive,
         startsAt: entitlements.startsAt,

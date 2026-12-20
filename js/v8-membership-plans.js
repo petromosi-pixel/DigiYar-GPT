@@ -10,7 +10,7 @@ var root=document.getElementById('v8MembershipPlans'),page=document.getElementBy
 /* Publish the page controls before optional pricing/auth initialization can fail. */
 window.DigiYarMembershipOpen=function(){page.hidden=false;page.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';var content=page.querySelector('.dy-membership-page-content');if(content)content.scrollTop=0;var back=page.querySelector('[data-membership-back]');if(back)back.focus({preventScroll:true})};
 window.DigiYarMembershipClose=function(){page.hidden=true;page.setAttribute('aria-hidden','true');document.body.style.overflow=''};
-var fmt=new Intl.NumberFormat('fa-IR'),selectedPlan=null,selectedMonths=null;
+var fmt=new Intl.NumberFormat('fa-IR'),selectedPlan=null,selectedMonths=null,earlyAccessFree=true;
 var durationToggle=root.querySelector('#v8MembershipDurationToggle'),durationPanel=root.querySelector('#v8MembershipDurations'),durationWrap=root.querySelector('#v8MembershipDurationWrap');
 var costValue=root.querySelector('#v8MembershipCostValue'),costDetail=root.querySelector('#v8MembershipCostDetail'),durationHint=root.querySelector('#v8MembershipDurationHint');
 var paymentTrigger=root.querySelector('#v8MembershipPayTrigger'),paymentPanel=root.querySelector('#v8MembershipPaymentMethods'),paymentNote=root.querySelector('#v8MembershipPaymentNote'),checkoutButton=root.querySelector('#v8MembershipCheckoutButton');
@@ -20,6 +20,27 @@ var walletPanel=root.querySelector('#v8MembershipWalletPanel'),walletBalance=roo
 var cardTransferPanel=root.querySelector('#v8MembershipCardTransferPanel'),cardInstructions=root.querySelector('#v8MembershipCardInstructions'),cardTransferForm=root.querySelector('#v8MembershipCardTransferForm'),cardTransferSubmit=root.querySelector('#v8MembershipCardTransferSubmit');
 var transferReference=root.querySelector('#v8MembershipTransferReference'),transferPayer=root.querySelector('#v8MembershipTransferPayer'),transferDate=root.querySelector('#v8MembershipTransferDate'),transferNote=root.querySelector('#v8MembershipTransferNote'),topupAmountWrap=root.querySelector('#v8MembershipTopupAmountWrap'),topupAmount=root.querySelector('#v8MembershipTopupAmount');
 var cardTransferPurpose='subscription';
+function renderEarlyAccessNotice(){
+ var heading=root.querySelector('.v8-membership-heading');
+ if(!heading||root.querySelector('[data-membership-early-access]'))return;
+ var notice=document.createElement('section');
+ notice.className='v8-membership-early-access';
+ notice.setAttribute('data-membership-early-access','true');
+ notice.setAttribute('role','status');
+ notice.setAttribute('aria-live','polite');
+ notice.innerHTML='<strong>دسترسی رایگان به امکانات حرفه‌ای و تجاری</strong><p>تا اطلاع ثانوی می‌توانید از امکانات حرفه‌ای و تجاری دیجی‌یار به‌صورت کاملاً رایگان استفاده کنید. در این دوره هیچ هزینه‌ای بابت ارتقای حساب یا اشتراک دریافت نمی‌شود.</p>';
+ heading.insertAdjacentElement('afterend',notice);
+ if(durationWrap)durationWrap.hidden=true;
+ var cost=root.querySelector('#v8MembershipCost');if(cost)cost.hidden=true;
+ if(paymentPanel)paymentPanel.hidden=true;
+ if(paymentTrigger)paymentTrigger.hidden=true;
+ if(walletPanel)walletPanel.hidden=true;
+ if(cardTransferPanel)cardTransferPanel.hidden=true;
+ if(checkoutButton)checkoutButton.hidden=true;
+ var noticeText=root.querySelector('#v8MembershipNotice');
+ if(noticeText)noticeText.textContent='امکانات حرفه‌ای و تجاری تا اطلاع ثانوی رایگان هستند؛ در حال حاضر نیازی به پرداخت یا خرید اشتراک نیست.';
+}
+
 function renderFeatureMatrix(){
  if(!featureRows)return;
  featureRows.innerHTML=Object.keys(CATALOG.features).map(function(id){
@@ -39,13 +60,14 @@ function applyMembershipPlanView(planId){
  });
  matrix.querySelectorAll('[data-membership-plan]').forEach(function(button){
   var tier=button.getAttribute('data-membership-plan'),small=button.querySelector('small');
-  if(small)small.textContent=tier===planId?'اشتراک فعلی':rank[tier]>rank[planId]?'قابل ارتقا':CATALOG.plans[tier].monthlyPrice===0?'رایگان':'سطح قبلی';
+  if(small)small.textContent=earlyAccessFree?(tier==='base'?'رایگان':'رایگان تا اطلاع ثانوی'):tier===planId?'اشتراک فعلی':rank[tier]>rank[planId]?'قابل ارتقا':CATALOG.plans[tier].monthlyPrice===0?'رایگان':'سطح قبلی';
   button.setAttribute('aria-label',CATALOG.planLabels[tier]+(tier===planId?'، اشتراک فعلی':rank[tier]>rank[planId]?'، گزینهٔ ارتقا':'، سطح پایین‌تر'));
  });
  var title=root.querySelector('.v8-membership-heading h2');
- if(title)title.textContent=planId==='commercial'?'امکانات اشتراک تجاری شما':planId==='professional'?'مقایسهٔ حرفه‌ای فعلی با سطح تجاری':'انتخاب مسیر ارتقای اشتراک';
+ if(title)title.textContent='امکانات دیجی‌یار';
 }
 renderFeatureMatrix();
+renderEarlyAccessNotice();
 /* Hide failed logo images cleanly; the adjacent payment-method text remains the fallback. */
 root.querySelectorAll('.v8-payment-logo').forEach(function(img){
  function hideBrokenLogo(){img.hidden=true;img.setAttribute('aria-hidden','true');}
@@ -292,5 +314,5 @@ if(returnStatus){
  if(paymentNote)paymentNote.textContent=returnMessages[returnStatus]||'نتیجهٔ بازگشت از درگاه دریافت شد.';
 }
 window.DigiYarMembershipOpen=open;window.DigiYarMembershipClose=close;
-window.DigiYarMembershipPlans=Object.freeze({version:CONFIG.version,pricingStatus:CONFIG.pricingStatus,paymentEnabled:CONFIG.paymentEnabled,getPlans:function(){return JSON.parse(JSON.stringify(CONFIG.plans))},getSelectedPlan:function(){return selectedPlan},getSelectedDuration:function(){return selectedMonths}});
+window.DigiYarMembershipPlans=Object.freeze({version:CONFIG.version,pricingStatus:'free_early_access',earlyAccessFree:true,paymentEnabled:false,getPlans:function(){return JSON.parse(JSON.stringify(CONFIG.plans))},getSelectedPlan:function(){return selectedPlan},getSelectedDuration:function(){return selectedMonths}});
 })();

@@ -5,17 +5,17 @@ import vm from 'node:vm';
 const bridge=readFileSync(new URL('../js/v8-membership-access.js',import.meta.url),'utf8');
 const account=readFileSync(new URL('../js/v8-account-page.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-function createWindow({token='valid-token',response={planId:'professional',planLabel:'حرفه‌ای',subscription:{active:true,startsAt:'2026-11-01T00:00:00Z',endsAt:'2026-12-01T00:00:00Z'},features:[{id:'semantic_product_search',enabled:true}],paymentEnabled:false}}={}){
+function createWindow({token='valid-token',response={planId:'commercial',planLabel:'دسترسی کامل رایگان',subscription:{active:false,startsAt:null,endsAt:null},features:[{id:'semantic_product_search',enabled:true},{id:'price_stock_alerts',enabled:true}],paymentEnabled:false}}={}){
  const events=[];const listeners={};const doc={addEventListener:(name,fn)=>{listeners[name]=fn}};const w={document:doc,DigiYarAuth:{getState:()=>({signedIn:!!token}),refresh:async()=>({signedIn:!!token})},fetch:async(_url,options)=>{w.lastFetchOptions=options;return{ok:true,json:async()=>response}},CustomEvent:function(name,init){this.type=name;this.detail=init&&init.detail},dispatchEvent:e=>events.push(e),DigiYarMembershipOpen:()=>{w.opened=true}};vm.runInNewContext(bridge,{window:w});return{w,events,listeners};
 }
 test('membership access is read from the authenticated server endpoint and exposes only server entitlements',async()=>{
  const {w}=createWindow();const state=await w.DigiYarMembershipAccess.refresh();
  assert.equal(w.lastFetchOptions.credentials,'same-origin');assert.equal(w.lastFetchOptions.headers.Authorization,undefined);
- assert.equal(state.status,'ready');assert.equal(state.planId,'professional');assert.equal(w.DigiYarMembershipAccess.canAccess('semantic_product_search'),true);assert.equal(w.DigiYarMembershipAccess.canAccess('price_stock_alerts'),false);
+ assert.equal(state.status,'ready');assert.equal(state.planId,'commercial');assert.equal(state.planLabel,'دسترسی کامل رایگان');assert.equal(state.subscription.active,false);assert.equal(w.DigiYarMembershipAccess.canAccess('semantic_product_search'),true);assert.equal(w.DigiYarMembershipAccess.canAccess('price_stock_alerts'),true);
 });
-test('missing authentication fails closed and never grants paid features',async()=>{
+test('free early access is available without signing in',async()=>{
  const {w}=createWindow({token:null});const state=await w.DigiYarMembershipAccess.refresh();
- assert.equal(state.status,'unauthenticated');assert.equal(w.DigiYarMembershipAccess.canAccess('semantic_product_search'),false);assert.equal(w.DigiYarMembershipAccess.requireFeature('semantic_product_search'),false);assert.equal(w.opened,true);
+ assert.equal(state.status,'ready');assert.equal(w.DigiYarMembershipAccess.canAccess('semantic_product_search'),true);
 });
 test('unavailable API fails closed instead of trusting a local plan selection',async()=>{
  const {w}=createWindow();w.fetch=async()=>({ok:false,json:async()=>({})});const state=await w.DigiYarMembershipAccess.refresh();
@@ -24,10 +24,14 @@ test('unavailable API fails closed instead of trusting a local plan selection',a
 test('account page includes a dedicated subscription tab linked to the upgrade page',()=>{
  assert.match(account,/data-tab="membership">اشتراک/);assert.match(account,/renderMembership\(c\)/);assert.match(account,/data-upgrade-membership/);assert.match(account,/DigiYarMembershipOpen/);
  assert.match(html,/js\/v8-membership-access\.js/);
+ const api=readFileSync(new URL('../api/membership/access.js',import.meta.url),'utf8');
+ assert.match(api,/if \(EARLY_ACCESS_FREE\)/);
+ assert.match(api,/userId: null/);
 });
 
-test('delegated premium action gate prevents clicks without a confirmed server entitlement',async()=>{
+test('delegated feature gate fails closed when the membership API is unavailable',async()=>{
  const {w,listeners}=createWindow({token:null});
+ w.fetch=async()=>({ok:false,json:async()=>({})});
  await w.DigiYarMembershipAccess.refresh();
  let prevented=false,stopped=false;
  const target={getAttribute:()=> 'semantic_product_search'};
@@ -38,7 +42,7 @@ test('delegated premium action gate prevents clicks without a confirmed server e
  assert.equal(w.opened,true);
 });
 test('delegated premium action gate allows a click when server grants the feature',async()=>{
- const {w,listeners}=createWindow({response:{planId:'professional',planLabel:'حرفه‌ای',subscription:{active:true},features:[{id:'semantic_product_search',enabled:true}],paymentEnabled:false}});
+ const {w,listeners}=createWindow({response:{planId:'commercial',planLabel:'دسترسی کامل رایگان',subscription:{active:false},features:[{id:'semantic_product_search',enabled:true}],paymentEnabled:false}});
  await w.DigiYarMembershipAccess.refresh();
  let prevented=false;
  const event={target:{closest:()=>({getAttribute:()=> 'semantic_product_search'})},preventDefault:()=>{prevented=true},stopPropagation:()=>{},stopImmediatePropagation:()=>{}};
@@ -47,7 +51,7 @@ test('delegated premium action gate allows a click when server grants the featur
 });
 
 test('first premium click refreshes server access before deciding whether to replay it',async()=>{
- const {w,listeners}=createWindow({response:{planId:'professional',planLabel:'حرفه‌ای',subscription:{active:true},features:[{id:'multi_store_comparison',enabled:true}],paymentEnabled:false}});
+ const {w,listeners}=createWindow({response:{planId:'commercial',planLabel:'دسترسی کامل رایگان',subscription:{active:false},features:[{id:'multi_store_comparison',enabled:true}],paymentEnabled:false}});
  let replayed=0,prevented=false;
  const target={getAttribute:()=> 'multi_store_comparison',click:()=>{replayed++}};
  listeners.click({target:{closest:()=>target},preventDefault:()=>{prevented=true},stopPropagation:()=>{},stopImmediatePropagation:()=>{}});

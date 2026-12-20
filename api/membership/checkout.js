@@ -31,6 +31,9 @@ async function calculateDatabasePrice(context, planId, months) {
 }
 
 module.exports = async function membershipCheckout(req, res) {
+  if (String(process.env.DIGIYAR_EARLY_ACCESS_FREE || 'true').toLowerCase() !== 'false') {
+    return send(res, 409, { error: 'free_early_access_active', message: 'امکانات حرفه‌ای و تجاری تا اطلاع ثانوی رایگان هستند.' });
+  }
   if (!applyCors(req, res, 'POST, OPTIONS')) return send(res, 403, { error: 'origin_not_allowed' });
   if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Max-Age', '86400'); return res.status(204).end(); }
   if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });

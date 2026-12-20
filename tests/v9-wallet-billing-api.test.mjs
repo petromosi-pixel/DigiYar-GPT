@@ -8,7 +8,7 @@ const membershipCheckout = require('../api/membership/checkout.js');
 const envKeys = [
   'SUPABASE_URL','SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY',
   'DIGIYAR_BILLING_ADMIN_EMAILS','DIGIYAR_CARD_HOLDER','DIGIYAR_BANK_NAME',
-  'DIGIYAR_CARD_NUMBER','ZARINPAL_MERCHANT_ID','ZARINPAL_SANDBOX'
+  'DIGIYAR_CARD_NUMBER','ZARINPAL_MERCHANT_ID','ZARINPAL_SANDBOX','DIGIYAR_EARLY_ACCESS_FREE'
 ];
 const envDefaults = {
   SUPABASE_URL:'https://sample.supabase.co', SUPABASE_ANON_KEY:'anon-test',
@@ -281,5 +281,5 @@ test('Zarinpal checkout reads dynamic price from database and never trusts a cli
     await membershipCheckout(req('POST',{planId:'professional',months:3,amountToman:1}),res);
     assert.equal(res.statusCode,200); assert.equal(res.body.amountToman,621000);
     assert.equal(res.body.checkoutUrl,'https://sandbox.zarinpal.com/pg/StartPay/A123456789012345678901234567890123');
-  });
+  },{DIGIYAR_EARLY_ACCESS_FREE:'false'});
 });
