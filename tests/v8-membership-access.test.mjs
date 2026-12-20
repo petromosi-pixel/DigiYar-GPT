@@ -29,8 +29,9 @@ test('account page includes a dedicated subscription tab linked to the upgrade p
  assert.match(api,/userId: null/);
 });
 
-test('delegated premium action gate prevents clicks without a confirmed server entitlement',async()=>{
+test('delegated feature gate fails closed when the membership API is unavailable',async()=>{
  const {w,listeners}=createWindow({token:null});
+ w.fetch=async()=>({ok:false,json:async()=>({})});
  await w.DigiYarMembershipAccess.refresh();
  let prevented=false,stopped=false;
  const target={getAttribute:()=> 'semantic_product_search'};
