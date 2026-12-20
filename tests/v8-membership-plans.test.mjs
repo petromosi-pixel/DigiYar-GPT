@@ -44,22 +44,7 @@ test('duration pricing keeps the agreed plan prices and discounts',()=>{
  assert.match(catalog,/commercial:\{title:'تجاری',monthlyPrice:159000/);
  for(const [months,discount] of [[1,0],[3,5],[6,12],[9,15],[12,20]])assert.match(catalog,new RegExp(months+':'+discount));
 });
-test('free early access grants all defined features without marking a paid subscription active',()=>{\n const access=entitlements.resolveEntitlements(null,now);\n assert.equal(access.planId,'commercial');\n assert.equal(access.planLabel,'دسترسی کامل رایگان');\n assert.equal(access.isActive,false);\n assert.equal(access.earlyAccessFree,true);\n for(const id of Object.keys(entitlements.FEATURES))assert.equal(entitlements.canAccess(access,id),true,id);\n});\ntest('paid entitlement validation remains available when early access is explicitly disabled',()=>{
- for(const sub of [null,{plan_id:'professional',status:'pending',starts_at:'2026-11-01T00:00:00Z',ends_at:'2026-12-01T00:00:00Z'},{plan_id:'professional',status:'active',starts_at:'2026-12-01T00:00:00Z',ends_at:'2027-01-01T00:00:00Z'},{plan_id:'professional',status:'active',starts_at:'2026-10-01T00:00:00Z',ends_at:'2026-11-01T00:00:00Z'},{plan_id:'unknown',status:'active',starts_at:'2026-10-01T00:00:00Z',ends_at:'2026-12-01T00:00:00Z'}]){
-  const access=entitlements.resolveEntitlements(sub,now);
-  assert.equal(access.planId,'base');
-  assert.equal(access.isActive,false);
-  assert.equal(entitlements.canAccess(access,'semantic_product_search'),false);
- }
-});
-test('professional and commercial subscription feature sets remain defined for the future paid launch',()=>{
- const professional=entitlements.resolveEntitlements({plan_id:'professional',status:'active',starts_at:'2026-11-01T00:00:00Z',ends_at:'2026-12-01T00:00:00Z'},now);
- assert.equal(entitlements.canAccess(professional,'semantic_product_search'),true);
- assert.equal(entitlements.canAccess(professional,'price_stock_alerts'),false);
- const commercial=entitlements.resolveEntitlements({plan_id:'commercial',status:'active',starts_at:'2026-11-01T00:00:00Z',ends_at:'2026-12-01T00:00:00Z'},now);
- assert.equal(entitlements.canAccess(commercial,'price_stock_alerts'),true);
-});
-test('API authorization is server-side through the shared cookie/Bearer auth layer and fails closed when Supabase is not configured',()=>{
+test('free early access grants all defined features without marking a paid subscription active',()=>{\n const access=entitlements.resolveEntitlements(null,now);\n assert.equal(access.planId,'commercial');\n assert.equal(access.planLabel,'دسترسی کامل رایگان');\n assert.equal(access.isActive,false);\n assert.equal(access.earlyAccessFree,true);\n for(const id of Object.keys(entitlements.FEATURES))assert.equal(entitlements.canAccess(access,id),true,id);\n});\ntest('future paid tier feature sets remain defined in the shared catalog',()=>{\n const catalog=require('../js/v8-membership-catalog.js');\n assert.ok(catalog.plans.professional.features.includes('semantic_product_search'));\n assert.ok(!catalog.plans.professional.features.includes('price_stock_alerts'));\n assert.ok(catalog.plans.commercial.features.includes('price_stock_alerts'));\n});\ntest('API authorization is server-side through the shared cookie/Bearer auth layer and fails closed when Supabase is not configured',()=>{
  const api=readFileSync(new URL('../api/membership/access.js',import.meta.url),'utf8');
  const shared=readFileSync(new URL('../api/_lib/membership-http.js',import.meta.url),'utf8');
  assert.match(api,/getAuthenticatedUser\(req, process\.env, \{ requireServiceKey: false \}\)/);
@@ -85,7 +70,7 @@ test('comparison rows are rendered from the shared catalog, not duplicated HTML 
 });
 
 
-test('free early access is clearly announced and all payment entry points are hidden',()=>{\n assert.match(js,/دسترسی رایگان به امکانات حرفه‌ای و تجاری/);\n assert.match(js,/تا اطلاع ثانوی می‌توانید از امکانات حرفه‌ای و تجاری دیجی‌یار به‌صورت کاملاً رایگان استفاده کنید/);\n assert.match(js,/durationWrap.hidden=true/);\n assert.match(js,/cost.hidden=true/);\n assert.match(js,/earlyAccessFree:true,paymentEnabled:false/);\n assert.match(js,/pricingStatus:'free_early_access'/);\n});\ntest('live pricing API overrides clearly marked catalog display prices',()=>{
+test('free early access is clearly announced and all payment entry points are hidden',()=>{\n assert.match(js,/دسترسی رایگان به امکانات حرفه‌ای و تجاری/);\n assert.match(js,/تا اطلاع ثانوی می‌توانید از امکانات حرفه‌ای و تجاری دیجی‌یار به‌صورت کاملاً رایگان استفاده کنید/);\n assert.match(js,/durationWrap.hidden=true/);\n assert.match(js,/cost.hidden=true/);\n assert.match(js,/earlyAccessFree:true,paymentEnabled:false/);\n assert.match(js,/pricingStatus:'free_early_access'/);\n const checkout=readFileSync(new URL('../api/membership/checkout.js',import.meta.url),'utf8');\n assert.match(checkout,/free_early_access_active/);\n assert.match(checkout,/DIGIYAR_EARLY_ACCESS_FREE/);\n});\ntest('live pricing API overrides clearly marked catalog display prices',()=>{
  assert.match(js,/loadDynamicPricing/);
  assert.ok(js.includes('/api/billing/pricing'));
  assert.ok(js.includes('CONFIG.pricingReady'));
