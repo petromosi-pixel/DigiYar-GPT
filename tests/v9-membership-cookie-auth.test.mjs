@@ -91,7 +91,7 @@ test('cookie auth does not accept a host-only Vercel cookie from GitHub Pages', 
   );
 });
 
-test('membership access endpoint resolves entitlements through the shared cookie session', async () => {
+test('membership access endpoint exposes free early-access entitlements without requiring sign-in', async () => {
   const previousFetch = global.fetch;
   const previousEnv = {
     SUPABASE_URL: process.env.SUPABASE_URL,
@@ -102,12 +102,8 @@ test('membership access endpoint resolves entitlements through the shared cookie
     Object.assign(process.env, env);
     let authSeen = false;
     global.fetch = async (url, options = {}) => {
-      if (String(url).endsWith('/auth/v1/user')) {
-        authSeen = options.headers.Authorization === 'Bearer preview-access';
-        return { ok: true, status: 200, json: async () => ({ id: 'user-3', email: 'member@example.com' }) };
-      }
-      assert.match(String(url), /\/rest\/v1\/user_subscriptions\?/);
-      return { ok: true, status: 200, json: async () => [] };
+      authSeen = true;
+      throw new Error('early access must not call authenticated Supabase endpoints');
     };
     const req = {
       method: 'GET',
@@ -120,10 +116,14 @@ test('membership access endpoint resolves entitlements through the shared cookie
     };
     const res = responseRecorder();
     await membershipAccess(req, res);
-    assert.equal(authSeen, true);
+    assert.equal(authSeen, false);
     assert.equal(res.statusCode, 200);
-    assert.equal(res.body.userId, 'user-3');
-    assert.equal(res.body.planId, 'base');
+    assert.equal(res.body.userId, null);
+    assert.equal(res.body.planId, 'commercial');
+    assert.equal(res.body.earlyAccessFree, true);
+    assert.equal(res.body.subscription.active, false);
+    assert.ok(res.body.features.some(feature => feature.id === 'semantic_product_search' && feature.enabled));
+    assert.ok(res.body.features.some(feature => feature.id === 'price_stock_alerts' && feature.enabled));
     assert.match(res.headers['cache-control'], /no-store/);
     assert.match(res.headers.vary, /Cookie/);
   } finally {
