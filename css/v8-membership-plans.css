@@ -151,3 +151,8 @@ body.v6-dark .v8-membership-payment-option[aria-pressed=true]{background:rgba(35
 @media(prefers-reduced-motion:reduce){.dy-quota-popup-action{animation:none;background-position:50% 50%}}
 @media(prefers-reduced-motion:reduce){.dy-quota-popup .dy-membership-popup{animation:none}}
 
+
+.v8-membership-early-access{display:grid;gap:7px;margin:12px 0 16px;padding:14px 16px;border:1px solid rgba(28,166,116,.42);border-radius:14px;background:rgba(28,166,116,.10);color:inherit;text-align:right}
+.v8-membership-early-access strong{font-size:14px;font-weight:900;color:#16865f}
+.v8-membership-early-access p{margin:0;font-size:12px;line-height:1.9}
+body.v6-dark .v8-membership-early-access{background:rgba(28,166,116,.13);border-color:rgba(80,205,157,.35)}
