@@ -4,7 +4,7 @@
    ========================================================= */
 (function(window){
 'use strict';
-const VERSION='7.0.0-comparison.3';
+const VERSION='9.0.0-comparison.4';
 const MAX_RESULTS=20;
 function text(v){return String(v==null?'':v).trim();}
 function number(v){const n=Number(v);return Number.isFinite(n)?n:0;}
@@ -46,7 +46,7 @@ if(match.available){
 }else items.push('تطابق با نیاز: امتیاز تطابق قابل اتکا در داده فعلی وجود ندارد و امتیاز جدیدی ساخته نشده است.');
 items.push('جمع‌بندی: این نقد و بررسی برای مقایسه '+(count===2?'دو':'سه')+' محصول، تفاوت‌های قیمت، مشخصات، فروشگاه و تطابق را کنار هم بیان می‌کند و از اعلام برنده یا امتیاز کیفیت ساختگی خودداری می‌کند.');
 return {available:true,items};
-}function compare(results,options){const opts=options&&typeof options==='object'?options:{};const raw=comparable(results).map(normalizeProduct),products=dedupe(raw),price=priceComparison(products),specs=specificationComparison(products),stores=storeComparison(products),match=matchComparison(products);return clone({version:VERSION,status:products.length>=2?'comparison_ready':'not_enough_results',count:products.length,products,priceComparison:price,specificationComparison:specs,storeComparison:stores,matchComparison:match,expertReview:expertReview(products,price,stores,match,specs),meta:{source:'existing-result-set',networkCalls:0,catalogLookup:false,resolverCall:false,storeQuery:false,deduplicated:true,maxResults:MAX_RESULTS,requestedLimit:opts.limit||null}});}
+}function compare(results,options){const opts=options&&typeof options==='object'?options:{};const source=comparable(results),raw=source.map(normalizeProduct),products=dedupe(raw),price=priceComparison(products),specs=specificationComparison(products),stores=storeComparison(products),match=matchComparison(products),verified=window.DigiYarVerifiedPriceComparison&&typeof window.DigiYarVerifiedPriceComparison.build==='function'?window.DigiYarVerifiedPriceComparison.build(source):{available:false,comparisonCount:0,comparisons:[],meta:{onlyVerifiedSources:true}};return clone({version:VERSION,status:products.length>=2?'comparison_ready':'not_enough_results',count:products.length,products,priceComparison:price,verifiedPriceComparison:verified,specificationComparison:specs,storeComparison:stores,matchComparison:match,expertReview:expertReview(products,price,stores,match,specs),meta:{source:'existing-result-set',networkCalls:0,catalogLookup:false,resolverCall:false,storeQuery:false,deduplicated:true,maxResults:MAX_RESULTS,requestedLimit:opts.limit||null}});}
 function toTable(comparison){if(!comparison||!Array.isArray(comparison.products))return [];return comparison.products.map(p=>({id:p.id,name:p.name,brand:p.brand,model:p.model,store:p.store,priceToman:p.priceToman||null,availability:p.availability,matchScore:p.matchScore,productUrl:p.productUrl}));}
 const api={version:VERSION,normalizeProduct,compare,build:compare,toTable};window.DigiYarComparisonEngine=api;window.DigiYarV7Comparison=api;
 })(window);
