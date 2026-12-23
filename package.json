@@ -27,7 +27,7 @@
     "test:v9:auth": "node --check js/v9-auth.js && node --check 'api/auth/[action].js' && node --check api/auth/session.js && node tests/v9-auth.test.mjs && node tests/v9-auth-cookie.test.mjs && node tests/v9-google-oauth.test.mjs",
     "test:v9:quota": "node --check api/comparison/products.js && node --check js/v9-hooshyar-assistant.js && node --check js/v8-hooshyar-input.js && node tests/v9-search-quota.test.mjs && node tests/v8-comparison-api.test.mjs && node tests/v9-hooshyar-assistant.test.mjs",
     "test:v9:account": "node --check api/account/profile.js && node --check js/v8-account-page.js && node --check js/v8-menu-page.js && node tests/v9-account-center.test.mjs && node tests/v9-refund-bank-account.test.mjs",
-    "test:v9:verified-price-comparison": "node --check js/v9-verified-price-comparison.js && node tests/v9-verified-price-comparison.test.mjs"
+    "test:v9:verified-price-comparison": "node --check api/product-lookup.js && node --check js/v9-verified-price-comparison.js && node tests/v9-verified-price-comparison.test.mjs"
   },
   "dependencies": {
     "@vercel/node": "^2.0.0",
