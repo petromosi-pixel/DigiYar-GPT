@@ -27,7 +27,10 @@ function variant(p){
  var groups=[
   {id:'storage',re:/storage|حافظهداخلی|ظرفیتحافظه|فضایذخیره/},
   {id:'ram',re:/^ram$|حافظه.*رم|رم/},
-  {id:'screen',re:/screensize|اندازهصفحه|سایزصفحه/},\n  {id:'color',re:/color|رنگ/},\n  {id:'processor',re:/processor|cpu|پردازنده/},\n  {id:'gpu',re:/gpu|گرافیک/}
+  {id:'screen',re:/screensize|اندازهصفحه|سایزصفحه/},
+  {id:'color',re:/color|رنگ/},
+  {id:'processor',re:/processor|cpu|پردازنده/},
+  {id:'gpu',re:/gpu|گرافیک/}
  ];
  groups.forEach(function(g){
   var found='';
