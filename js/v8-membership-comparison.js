@@ -29,7 +29,7 @@ function prepare(input){
 function installStyle(){
  if(root.document.getElementById('v8-membership-comparison-style'))return;
  var style=root.document.createElement('style');style.id='v8-membership-comparison-style';
- style.textContent='#v8MembershipComparison{margin-top:14px}#v8MembershipComparison .v8-mc-grid-wrap{overflow-x:auto;margin-top:12px;border:1px solid var(--dy-border,rgba(42,65,105,.14));border-radius:12px}#v8MembershipComparison table{width:100%;min-width:560px;border-collapse:collapse;font-size:12px}#v8MembershipComparison th,#v8MembershipComparison td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--dy-border,rgba(42,65,105,.12));vertical-align:middle}#v8MembershipComparison th:first-child,#v8MembershipComparison td:first-child{font-weight:800;background:var(--dy-surface-raised,rgba(42,65,105,.045))}#v8MembershipComparison a{display:inline-block;color:var(--dy-link,#2876bd);font-size:10px;margin-top:5px}#v8MembershipComparison .v8-mc-summary{font-size:11px;text-align:center;margin:10px 0;color:var(--dy-text,inherit)}#v8MembershipComparison .v8-mc-cheapest{font-weight:900;color:var(--dy-success,#16834a)}';
+ style.textContent='#v8MembershipComparison{margin-top:14px}#v8MembershipComparison .v8-mc-grid-wrap{overflow-x:auto;margin-top:12px;border:1px solid var(--dy-border,rgba(42,65,105,.14));border-radius:12px}#v8MembershipComparison table{width:100%;min-width:560px;border-collapse:collapse;font-size:12px}#v8MembershipComparison th,#v8MembershipComparison td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--dy-border,rgba(42,65,105,.12));vertical-align:middle}#v8MembershipComparison th:first-child,#v8MembershipComparison td:first-child{font-weight:800;background:var(--dy-surface-raised,rgba(42,65,105,.045))}#v8MembershipComparison a{display:inline-block;color:var(--dy-link,#2876bd);font-size:10px;margin-top:5px}#v8MembershipComparison .v8-mc-summary{font-size:11px;text-align:center;margin:10px 0;color:var(--dy-text,inherit)}#v8MembershipComparison .v8-mc-cheapest{font-weight:900;color:var(--dy-success,#16834a)}#v8MembershipComparison .v8-mc-savings-item{margin:10px 0;padding:12px;border:1px solid var(--dy-border,rgba(42,65,105,.14));border-radius:12px}#v8MembershipComparison .v8-mc-savings-item strong{display:block;text-align:center}#v8MembershipComparison .v8-mc-savings-item p{text-align:center;font-size:11px;line-height:1.8}';
  root.document.head.appendChild(style);
 }
 function render(result,query){
@@ -68,7 +68,32 @@ function render(result,query){
   diff.textContent='اختلاف قیمت کمترین و بیشترین پیشنهاد: '+new Intl.NumberFormat('fa-IR').format(result.priceComparison.difference)+' تومان';
   host.appendChild(diff);
  }
+ renderVerifiedSavings(host,result);
  host.hidden=false;
+}
+function renderVerifiedSavings(host,result){
+ var data=result&&result.verifiedPriceComparison,rows=data&&Array.isArray(data.comparisons)?data.comparisons:[];
+ var section=root.document.createElement('section'),title=root.document.createElement('h3');
+ section.className='v8-mc-verified-savings';title.className='v8-mc-summary';title.textContent='مقایسه قیمت و صرفه‌جویی احتمالی';section.appendChild(title);
+ function money(v){return new Intl.NumberFormat('fa-IR').format(Number(v)||0)+' تومان';}
+ if(!rows.length){
+  var note=root.document.createElement('p');note.className='v8-mc-summary';
+  note.textContent='برای محاسبه معتبر، حداقل دو قیمت تازه و موجود از دو فروشگاه تأییدشده برای برند، مدل و ترکیب مشخصات یکسان لازم است. در داده فعلی چنین جفتی پیدا نشد.';
+  section.appendChild(note);host.appendChild(section);return;
+ }
+ rows.slice(0,5).forEach(function(row){
+  var item=root.document.createElement('article'),identity=root.document.createElement('strong'),low=root.document.createElement('p'),saving=root.document.createElement('p'),store=root.document.createElement('p'),disclaimer=root.document.createElement('p'),link=root.document.createElement('a');
+  item.className='v8-mc-savings-item';
+  identity.textContent=[row.brand,row.model,row.variant].filter(Boolean).join(' · ');
+  low.textContent='کمترین قیمت قابل خرید: '+money(row.lowestOffer&&row.lowestOffer.priceToman);
+  saving.textContent='اختلاف با بالاترین قیمت ثبت‌شده: '+money(row.potentialSavingsToman)+' ('+String(row.savingsPercent||0)+'٪)';
+  store.textContent='فروشگاه ارزان‌تر: '+String(row.lowestOffer&&row.lowestOffer.store||'');
+  link.href=String(row.lowestOffer&&row.lowestOffer.productUrl||'#');link.target='_blank';link.rel='noopener noreferrer';link.textContent='مشاهده صفحه مستقیم کالا';
+  disclaimer.textContent=row.disclaimer||'هزینه ارسال و شرایط نهایی خرید محاسبه نشده است.';
+  [identity,low,saving,store,link,disclaimer].forEach(function(el){el.className=el.className||'v8-mc-summary';item.appendChild(el);});
+  section.appendChild(item);
+ });
+ host.appendChild(section);
 }
 function compare(input,query){
  var access=root.DigiYarMembershipAccess;
