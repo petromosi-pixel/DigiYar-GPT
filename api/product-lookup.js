@@ -137,7 +137,11 @@ module.exports=async function(req,res){
        const availability=String(offers&&offers.availability||'').split('/').pop().replace(/([A-Z])/g,' $1').trim();
        const desc=unescapeHtml(product&&product.description||meta['og:description']||meta.description||'');
        const image=product&&product.image?(Array.isArray(product.image)?product.image[0]:typeof product.image==='object'?product.image.url:product.image):meta['og:image']||'';
-       const extracted={verified:true,name,brand:brand||null,model:model||null,priceToman:price==null?null:Math.round(currency==='IRR'?price/10:price),availability:availability||null,productUrl:directPageUrl,store:new URL(directPageUrl).hostname.replace(/^www\./,''),attributes:Object.assign({},desc?{description:desc}:{},image?{image}:{}),confidence:product&&product.name?0.96:0.78};
+       const host=new URL(directPageUrl).hostname.toLowerCase().replace(/^www\./,'');
+       const retailerId=host==='digikala.com'||host.endsWith('.digikala.com')?'digikala':host==='snappshop.ir'||host.endsWith('.snappshop.ir')?'snappshop':host==='technolife.ir'||host.endsWith('.technolife.ir')?'technolife':'';
+       const stockText=String(availability||'').toLowerCase();
+       const stockStatus=/in\s*stock|instock|موجود/.test(stockText)?'in_stock':/out\s*of\s*stock|outofstock|ناموجود/.test(stockText)?'out_of_stock':'unknown';
+       const extracted={verified:true,verifiedSource:!!(retailerId&&currency&&stockStatus==='in_stock'),retailerId:retailerId||null,observedAt:new Date().toISOString(),name,brand:brand||null,model:model||null,priceToman:price==null?null:Math.round(currency==='IRR'?price/10:price),currency:currency==='IRR'?'IRT':currency==='IRT'?'IRT':currency||null,availability:stockStatus,productUrl:directPageUrl,store:new URL(directPageUrl).hostname.replace(/^www\./,''),attributes:Object.assign({},desc?{description:desc}:{},image?{image}:{}),confidence:product&&product.name?0.96:0.78};
        return res.status(200).json({ok:true,product:extracted,resolverVersion:RESOLVER_VERSION,extraction:'direct-page'});
      }catch(error){
        console.warn('[DigiYar direct product extraction]',error&&error.message?error.message:error);
