@@ -296,3 +296,21 @@ test('Google login starts a same-tab OAuth redirect without relying on popups', 
   assert.match(status.textContent, /انتقال امن/);
   assert.doesNotMatch(clientSource, /root\.open\('\/api\/auth\/google/);
 });
+
+test('OAuth callback keeps credentials in the URL when server-side session establishment fails', async () => {
+  const { api, root } = createCookieClient({
+    fetchImpl: async (url, options) => {
+      if (String(url).includes('action=establish')) {
+        return { ok: false, status: 502, json: async () => ({ error: 'auth_service_unavailable' }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ signedIn: false, user: null }) };
+    }
+  });
+  const callbackHash = '#access_token=temporary-access&refresh_token=temporary-refresh';
+  root.location.hash = callbackHash;
+  let cleaned = false;
+  root.history.replaceState = () => { cleaned = true; };
+  await api.init();
+  assert.equal(cleaned, false, 'OAuth hash must remain available for retry after a transient server error');
+  assert.equal(root.location.hash, callbackHash);
+});

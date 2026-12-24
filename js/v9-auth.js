@@ -135,20 +135,19 @@
     var access = params.get('access_token'), refresh = params.get('refresh_token');
     var type = params.get('type') || '';
     if (!access || !refresh) return;
-    try {
-      var established = await request('establish', { accessToken: access, refreshToken: refresh });
-      if (established.signedIn && established.user) {
-        setState(established);
-        var popupCallback = !!(root.opener && !root.opener.closed);
-        if (popupCallback && root.opener && !root.opener.closed) {
-          try { root.opener.postMessage({ type: 'digiyar:oauth-complete' }, root.location.origin); } catch (_) {}
-          root.setTimeout(function () { try { root.close(); } catch (_) {} }, 250);
-        }
-      }
-      if (type === 'recovery') recoveryMode = true;
-    } finally {
-      try { root.history.replaceState({}, root.document.title, root.location.pathname + root.location.search); } catch (_) {}
+    var established = await request('establish', { accessToken: access, refreshToken: refresh });
+    if (!established || !established.signedIn || !established.user) {
+      throw Object.assign(new Error('invalid_session_payload'), { code: 'invalid_or_expired_token' });
     }
+    setState(established);
+    var popupCallback = !!(root.opener && !root.opener.closed);
+    if (popupCallback && root.opener && !root.opener.closed) {
+      try { root.opener.postMessage({ type: 'digiyar:oauth-complete' }, root.location.origin); } catch (_) {}
+      root.setTimeout(function () { try { root.close(); } catch (_) {} }, 250);
+    }
+    if (type === 'recovery') recoveryMode = true;
+    /* Remove OAuth credentials from the URL only after the server confirms the session. */
+    try { root.history.replaceState({}, root.document.title, root.location.pathname + root.location.search); } catch (_) {}
   }
   function addStyles() {
     if (root.document.getElementById('dyac-auth-style')) return;
