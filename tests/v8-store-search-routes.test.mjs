@@ -13,6 +13,12 @@ assert.ok(kb.catalog.meghdadit.domains.includes('accessories'));
 assert.ok(kb.catalog.meghdadit.products.some(x => /لوازم جانبی دیجیتال/.test(x)),
   'Meghdad IT must be represented in the digital-accessories inventory');
 
+for (const id of ['tapsishop','parsghate','mashinkhan','badaneshargh','snappmarket','tapsimarket','digikalajet','amiran','sorena','etkala','etkaline','dailymarket','hyperstar','whalemarket','snappfood','tapsifood','jooyeshgar']) {
+  assert.equal(resolver.hasHandler(id), true, `New merchant must have a safe canonical route: ${id}`);
+  assert.equal(resolver.resolveRoute(id, 'نمونه کالا').kind, 'homepage_fallback');
+}
+assert.equal(new URL(resolver.resolveRoute('snappshop', 'نمونه کالا').url).hostname, 'snappshop.ir');
+
 const digikala = resolver.resolve('digikala', 'گوشی موبایل');
 assert.match(digikala, /^https:\/\/www\.digikala\.com\/search\/\?q=/);
 assert.match(decodeURIComponent(digikala), /گوشی موبایل/);

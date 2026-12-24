@@ -40,7 +40,7 @@
       category: "mobile",
       price: 12000000,
       store: "snappshop",
-      productUrl: "https://snapp.shop/",
+      productUrl: "https://snappshop.ir/",
       affiliateUrl: "",
       image: "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=600&q=80",
       features: ["باتری", "وزن کم", "ارزش خرید"]

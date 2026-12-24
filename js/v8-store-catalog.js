@@ -1,11 +1,30 @@
 /* DigiYar V8 — canonical merchant catalog and business-domain knowledge base */
 (function(root){
 'use strict';
-var VERSION='8.0.0-store-catalog.3';
+var VERSION='8.0.0-store-catalog.4';
 var POPULAR_STORE_IDS=["digikala","snappshop","torob","basalam","technolife","gooshishop","janebi","dayan","iranmiz","chidahome","iransetkor","choobineh","banimode","jeanswest","modiseh","shixon","khanoumi","solokala","mootanroo","rojashop","darukade","neshatrokh","sportland","ninisite","taaghche","fidibo","hamrahmechanic","karnameh","yadakmarket","jobama","flytoday","safarmarket","faradars","daneshjooyar","sabzlearn"];
 var C={
 digikala:{name:'دیجی‌کالا',domains:['digital','furniture','fashion','beauty','health','supermarket','home','sports','kids','books','auto'],products:['موبایل','تبلت','لپ تاپ','کامپیوتر','لوازم جانبی','تصفیه هوا','لوازم خانگی','پوشاک','کفش','آرایشی','بهداشتی','خانه','ورزش','کودک','کتاب','خودرو','قرص','مکمل','ویتامین','کیف اداری', 'بخارشوی','جاروبرقی','فرش شوی','دستگاه مبل شوی','تمیزکننده مبل پارچه‌ای','ترازو آشپزخانه','ترازو هوشمند آشپزخانه','هواپز','سرخ کن بدون روغن','جارو رباتیک','جاروبرقی رباتیک','پایه مانیتور','هاب USB'],aliases:['فروشگاه عمومی','مارکت پلیس']},
 snappshop:{name:'اسنپ‌شاپ',domains:['digital','furniture','fashion','beauty','health','supermarket','home','sports','kids','auto'],products:['موبایل','تبلت','لپ تاپ','دیجیتال','تصفیه هوا','لوازم خانگی','پوشاک','کفش','آرایشی','بهداشتی','روزمره','قرص','مکمل','ویتامین','کیف اداری','بخارشوی','جاروبرقی','فرش شوی','دستگاه مبل شوی','تمیزکننده مبل پارچه‌ای','لوازم جانبی موبایل','قاب گوشی','شارژر موبایل','پاوربانک','هندزفری','ترازو آشپزخانه','ترازو هوشمند آشپزخانه','هواپز','سرخ کن بدون روغن','جارو رباتیک','جاروبرقی رباتیک','پایه مانیتور','هاب USB'],aliases:['خرید آنلاین عمومی']},
+
+tapsishop:{name:'تپسی‌شاپ',homepage:'https://tapsi.shop/',domains:['digital','furniture','fashion','beauty','health','supermarket','home','sports','kids','auto'],products:['کالای دیجیتال','لوازم خانه','پوشاک','کفش','آرایشی و بهداشتی','کالاهای روزمره','لوازم خودرو'],aliases:['فروشگاه عمومی','خرید آنلاین عمومی']},
+parsghate:{name:'پارس قطعه',homepage:'https://parsghate.ir/',domains:['auto'],products:['قطعات یدکی خودرو','لوازم یدکی','قطعات موتور','قطعات بدنه','لوازم مصرفی خودرو'],aliases:['قطعات خودرو','یدکی خودرو','لوازم خودرو']},
+mashinkhan:{name:'ماشین‌خان',homepage:'https://www.mashinkhan.ir/',domains:['auto'],products:['قطعات یدکی خودرو','لوازم یدکی','قطعات خودرو','لوازم مصرفی خودرو'],aliases:['قطعات خودرو','یدکی خودرو','لوازم خودرو']},
+badaneshargh:{name:'بدنه شرق',homepage:'https://badaneshargh.com/',domains:['auto'],products:['قطعات بدنه خودرو','لوازم بدنه','چراغ خودرو','سپر خودرو','آینه خودرو','قطعات یدکی بدنه'],aliases:['بدنه خودرو','قطعات بدنه','لوازم یدکی خودرو']},
+snappmarket:{name:'اسنپ‌مارکت',homepage:'https://snapp.market/',domains:['supermarket'],products:['مواد غذایی','سوپرمارکتی','لبنیات','نوشیدنی','تنقلات','شوینده','کالاهای مصرفی','خرید روزانه'],aliases:['سوپرمارکت آنلاین','خرید روزمره']},
+tapsimarket:{name:'تپسی‌مارکت',homepage:'https://www.tapsi.markets/',domains:['supermarket'],products:['مواد غذایی','سوپرمارکتی','لبنیات','نوشیدنی','تنقلات','شوینده','کالاهای مصرفی','خرید روزانه'],aliases:['سوپرمارکت آنلاین','خرید روزمره']},
+digikalajet:{name:'دیجی‌کالا جت',homepage:'https://www.digikalajet.com/',domains:['supermarket'],products:['مواد غذایی','سوپرمارکتی','لبنیات','نوشیدنی','تنقلات','شوینده','کالاهای مصرفی','خرید فوری'],aliases:['سوپرمارکت آنلاین','خرید روزمره','ارسال فوری']},
+amiran:{name:'امیران',homepage:'https://eco.amiransc.com/',domains:['supermarket'],products:['مواد غذایی','سوپرمارکتی','لبنیات','نوشیدنی','تنقلات','شوینده','کالاهای مصرفی'],aliases:['سوپرمارکت','خرید روزمره']},
+sorena:{name:'سورنا',homepage:'https://www.sorenamarket.com/',domains:['supermarket'],products:['مواد غذایی','سوپرمارکتی','لبنیات','نوشیدنی','تنقلات','شوینده','کالاهای مصرفی'],aliases:['سوپرمارکت','خرید روزمره']},
+etkala:{name:'اتکالا',homepage:'https://etkala.ir/',domains:['supermarket'],products:['مواد غذایی','سوپرمارکتی','لبنیات','نوشیدنی','تنقلات','شوینده','کالاهای مصرفی'],aliases:['سوپرمارکت','خرید روزمره']},
+etkaline:{name:'اتکالاین',homepage:'https://etkaline.ir/',domains:['supermarket'],products:['مواد غذایی','سوپرمارکتی','لبنیات','نوشیدنی','تنقلات','شوینده','کالاهای مصرفی'],aliases:['سوپرمارکت آنلاین','خرید روزمره']},
+dailymarket:{name:'دیلی‌مارکت',homepage:'https://dailymarketstores.com/we/',domains:['supermarket'],products:['مواد غذایی','سوپرمارکتی','لبنیات','نوشیدنی','تنقلات','شوینده','کالاهای مصرفی'],aliases:['سوپرمارکت','خرید روزمره']},
+hyperstar:{name:'هایپراستار',homepage:'https://www.hyperstariran.com/',domains:['supermarket'],products:['مواد غذایی','سوپرمارکتی','لبنیات','نوشیدنی','تنقلات','شوینده','کالاهای مصرفی','محصولات خانه'],aliases:['هایپرمارکت','سوپرمارکت','خرید روزمره']},
+whalemarket:{name:'وال‌مارکت',homepage:'https://www.whalemarket.ir/',domains:['supermarket'],products:['مواد غذایی','سوپرمارکتی','لبنیات','نوشیدنی','تنقلات','شوینده','کالاهای مصرفی'],aliases:['وال مارکت','هایپرمارکت','سوپرمارکت','خرید روزمره']},
+snappfood:{name:'اسنپ‌فود',homepage:'https://snappfood.ir/',domains:['food_delivery'],products:['سفارش غذا','رستوران','فست فود','غذای ایرانی','غذای فرنگی','کافه','شیرینی و دسر'],aliases:['غذا','سفارش آنلاین غذا','رستوران آنلاین']},
+tapsifood:{name:'تپسی‌فود',homepage:'https://tapsi.food/',domains:['food_delivery'],products:['سفارش غذا','رستوران','فست فود','غذای ایرانی','غذای فرنگی','کافه','شیرینی و دسر'],aliases:['غذا','سفارش آنلاین غذا','رستوران آنلاین']},
+jooyeshgar:{name:'جویشگر',homepage:'https://www.jooyeshgar.com/',domains:['affiliate_network'],products:['همکاری در فروش','بازاریابی پورسانتی','شبکه همکاری در فروش','افیلیت مارکتینگ'],aliases:['جویشگر','همکاری در فروش','افیلیت','شبکه افیلیت']}
+
 torob:{name:'ترب',domains:['digital','furniture','fashion','beauty','health','supermarket','home','sports','kids','books','auto'],products:['موبایل','لپ تاپ','تبلت','دیجیتال','تصفیه هوا','لوازم خانگی','پوشاک','آرایشی','بهداشتی','خودرو','کتاب','قرص','مکمل','ویتامین','کیف اداری','بخارشوی','جاروبرقی','فرش شوی','دستگاه مبل شوی','تمیزکننده مبل پارچه‌ای','لوازم جانبی موبایل','قاب گوشی','شارژر موبایل','پاوربانک','هندزفری','ترازو آشپزخانه','ترازو هوشمند آشپزخانه','هواپز','سرخ کن بدون روغن','جارو رباتیک','جاروبرقی رباتیک','پایه مانیتور','هاب USB'],aliases:['مقایسه قیمت','جستجوی کالا']},
 basalam:{name:'باسلام',domains:['digital','furniture','fashion','beauty','health','supermarket','home','sports','kids','books'],products:['پوشاک','کفش','کیف','خانه','تصفیه هوا','خوراکی','آرایشی','سلامت','دیجیتال','موبایل','گوشی موبایل','لوازم جانبی موبایل','صنایع دستی','کتاب','قرص','مکمل','ویتامین','کیف اداری', 'بخارشوی','جاروبرقی','فرش شوی','دستگاه مبل شوی','تمیزکننده مبل پارچه‌ای','ترازو آشپزخانه','ترازو هوشمند آشپزخانه','هواپز','سرخ کن بدون روغن','جارو رباتیک','جاروبرقی رباتیک','پایه مانیتور','هاب USB'],aliases:['بازارگاه','محصولات محلی']},
 esam:{name:'ایسام',homepage:'https://esam.ir/',hooshyarExcludeConcepts:["mobile_accessory","air_purifier","upholstery_cleaning"],domains:['digital','furniture','fashion','home','auto','books'],products:['دیجیتال','موبایل','لپ تاپ','خانه','پوشاک','خودرو','کتاب','کلکسیونی', 'بخارشوی','جاروبرقی','فرش شوی','دستگاه مبل شوی','تمیزکننده مبل پارچه‌ای'],aliases:['مزایده','خرید و فروش']},
@@ -111,6 +130,7 @@ var DOMAIN_PROFILES={
  health:{specialties:['سلامت و مراقبت شخصی'],signals:['سلامت','بهداشتی','مراقبت','ویتامین','مکمل','فشارسنج','ارتوپدی','توانبخشی']},
  medicine:{specialties:['داروخانه و محصولات دارویی'],signals:['دارو','داروخانه','قرص','کپسول','شربت','نسخه','مکمل','ویتامین']},
  supermarket:{specialties:['سوپرمارکت و کالاهای مصرفی'],signals:['سوپرمارکت','مواد غذایی','نوشیدنی','تنقلات','شوینده','دستمال','مصرفی','خرید روزمره']},
+ food_delivery:{specialties:['سفارش آنلاین غذا و رستوران'],signals:['غذا','سفارش غذا','رستوران','فست فود','کافه','پیتزا','ساندویچ','غذای ایرانی','غذای فرنگی','شیرینی','دسر']},
  home:{specialties:['خانه و کالاهای مصرفی منزل'],signals:['خانه','آشپزخانه','ظرف','شوینده','لوازم خانه','دکوراسیون','خواب']},
  sports:{specialties:['ورزش و تجهیزات ورزشی'],signals:['ورزش','بدنسازی','توپ','دوچرخه','کفش ورزشی','تجهیزات ورزشی']},
  kids:{specialties:['کودک و مادر'],signals:['کودک','نوزاد','اسباب بازی','پوشک','مادر','سیسمونی']},
@@ -123,7 +143,7 @@ var DOMAIN_PROFILES={
  accessories:{specialties:['اکسسوری و لوازم جانبی'],signals:['اکسسوری','لوازم جانبی','قاب','گلس','کیف','ساعت','عینک']}
 };
 if(C['digikala'])C['digikala'].homepage=C['digikala'].homepage||'https://www.digikala.com/';
-if(C['snappshop'])C['snappshop'].homepage=C['snappshop'].homepage||'https://snapp.shop/';
+if(C['snappshop'])C['snappshop'].homepage='https://snappshop.ir/';
 if(C['torob'])C['torob'].homepage=C['torob'].homepage||'https://torob.com/';
 if(C['basalam'])C['basalam'].homepage=C['basalam'].homepage||'https://basalam.com/';
 if(C['esam'])C['esam'].homepage=C['esam'].homepage||'https://esam.ir/';
@@ -217,6 +237,7 @@ var DOMAIN_TITLES={
  health:'سلامت و محصولات بهداشتی',
  medicine:'دارو و تجهیزات سلامت',
  supermarket:'سوپرمارکت و مواد غذایی',
+ food_delivery:'سفارش غذا و رستوران',
  home:'خانه، آشپزخانه و ساختمان',
  sports:'ورزش و تجهیزات ورزشی',
  kids:'کودک و نوزاد',
@@ -246,7 +267,7 @@ Object.keys(BY_DOMAIN).forEach(function(domain){
 });
 
 /* Additive classification metadata; Hooshyar matching fields remain unchanged. */
-var GENERAL_STORE_IDS=['digikala','snappshop','torob','basalam','memarket'];
+var GENERAL_STORE_IDS=['digikala','snappshop','tapsishop','torob','basalam','memarket'];
 var PORTAL_STORE_IDS=['divar','sheypoor','esam'];
 /* Classify by merchant business activity, not the number of product domains.
    Marketplaces and broad discovery platforms are general; focused merchants

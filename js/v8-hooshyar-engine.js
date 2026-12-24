@@ -1,7 +1,7 @@
 /* DigiYar — Popular Stores discovery module */
 (function(){
 'use strict';
-var VERSION='8.0.0-hooshyar-engine.19';
+var VERSION='8.0.0-hooshyar-engine.21';
 var DOMAIN_META={
  digital:{title:'دیجیتال و موبایل',icon:'📱',subtitle:'از گوشی و لپ‌تاپ تا مقایسهٔ قیمت و لوازم جانبی',sub:['موبایل و تبلت','لپ‌تاپ و کامپیوتر','مقایسهٔ قیمت','لوازم جانبی']},
  accessories:{title:'لوازم جانبی دیجیتال',icon:'🎧',subtitle:'برای پیدا کردن لوازم جانبی متناسب با دستگاهت',sub:['قاب و محافظ','شارژر و کابل','صوتی و گجت']},
@@ -11,6 +11,7 @@ var DOMAIN_META={
  health:{title:'سلامت و محصولات بهداشتی',icon:'🌿',subtitle:'محصولات بهداشتی و سلامت را از منابع مرتبط بررسی کن',sub:['مکمل و ویتامین','بهداشت فردی','مراقبت تخصصی']},
  medicine:{title:'دارو و تجهیزات سلامت',icon:'🩺',subtitle:'داروخانه‌ها و فروشگاه‌های تخصصی سلامت',sub:['داروخانه آنلاین','تجهیزات پزشکی','مراقبت درمانی']},
  supermarket:{title:'سوپرمارکت و مواد غذایی',icon:'🛒',subtitle:'خرید روزمره و کالاهای مصرفی خانه',sub:['خرید روزانه','مواد غذایی','سوپرمارکت آنلاین']},
+ food_delivery:{title:'سفارش غذا و رستوران',icon:'🍽️',subtitle:'رستوران، غذای آماده و سفارش آنلاین',sub:['رستوران و غذای ایرانی','فست‌فود و کافه','شیرینی و دسر']},
  home:{title:'خانه، آشپزخانه و ساختمان',icon:'🏠',subtitle:'وسایل خانه، آشپزخانه و نیازهای ساختمان',sub:['آشپزخانه و خانه','ابزار و ساختمان','لوازم کاربردی']},
  sports:{title:'ورزش و تجهیزات ورزشی',icon:'⚽',subtitle:'برای تمرین، ورزش و تجهیزات مورد نیازت',sub:['پوشاک ورزشی','تجهیزات تمرین','لوازم ورزشی']},
  kids:{title:'کودک و نوزاد',icon:'🧸',subtitle:'محصولات کودک، نوزاد و نیازهای خانواده',sub:['نوزاد و سیسمونی','بازی و سرگرمی','نیازهای والدین']},
@@ -516,6 +517,24 @@ function render(){
  var STORE_LOGOS={};
  Object.keys(STORE_LOGOS_RAW).forEach(function(name){STORE_LOGOS[normalize(name)]=STORE_LOGOS_RAW[name];});
  var STORE_LOGOS_BY_ID={
+  tapsishop:'تپسی شاپ.webp',
+  parsghate:'پارس قطعه.webp',
+  mashinkhan:'ماشین خان.webp',
+  badaneshargh:'بدنه شرق.webp',
+  snappmarket:'اسنپ مارکت.webp',
+  tapsimarket:'تپسی مارکت.webp',
+  digikalajet:'دیجی کالا جت.webp',
+  amiran:'امیران.webp',
+  sorena:'سورنا.webp',
+  etkala:'اتکالا.webp',
+  etkaline:'اتکالاین.webp',
+  dailymarket:'دیلی مارکت.webp',
+  hyperstar:'هایپر استار.webp',
+  whalemarket:'وال مارکت.webp',
+  snappfood:'اسنپ فود.webp',
+  tapsifood:'تپسی فود.webp',
+  jooyeshgar:'جویشگر.webp',
+
   divar:'دیوار.webp',
   sheypoor:'شیپور.webp',
   mobileir:'موبایل آی آر.webp',
