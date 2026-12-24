@@ -7,12 +7,20 @@ const kb = window.DigiYarStoreBusinessDomains;
 const resolver = window.DigiYarStoreSearchUrl;
 
 const ids = kb.ids();
-assert.equal(ids.length, 99, 'The canonical catalog excludes Daru24 and contains 99 active stores');
+assert.equal(ids.length, 116, 'The canonical catalog includes the 17 newly registered merchants and excludes Daru24');
 assert.ok(kb.domainTitles.digital && kb.domainTitles.education && kb.domainTitles.auto_service,
   'The canonical taxonomy must cover product and service domains');
 assert.ok(kb.byDomain.education.storeIds.includes('maktabkhooneh'));
 assert.ok(kb.byDomain.travel_ticket.storeIds.includes('safarme'));
 assert.ok(kb.byDomain.auto_service.storeIds.includes('karnameh'));
+assert.ok(kb.byDomain.auto.storeIds.includes('parsghate'));
+assert.ok(kb.byDomain.supermarket.storeIds.includes('snappmarket'));
+assert.ok(kb.byDomain.food_delivery.storeIds.includes('snappfood'));
+assert.ok(kb.byDomain.affiliate_network.storeIds.includes('jooyeshgar'));
+assert.ok(kb.byType.general.storeIds.includes('tapsishop'));
+assert.equal(kb.catalog.snappshop.homepage, 'https://snappshop.ir/', 'SnappShop must use its current domain');
+assert.equal(kb.catalog.hyperstar.homepage, 'https://www.hyperstariran.com/');
+assert.equal(kb.catalog.whalemarket.homepage, 'https://www.whalemarket.ir/');
 assert.ok(kb.byType.general.storeIds.includes('digikala'));
 assert.deepEqual(['divar','sheypoor','esam'].filter(id => kb.byType.general.storeIds.includes(id)), [],
   'Resale marketplaces must not be classified as general stores');
