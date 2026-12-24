@@ -58,7 +58,8 @@ assert.ok(resolver.resolveSearchRoute('digikala','نمکدان سرامیکی'),
 assert.equal(resolver.resolveSearchRoute('dayan','کیف اداری'),null,'Homepage fallback must never qualify as product search');
 assert.equal(resolver.resolveSearchRoute('memarket','تصفیه هوا'),null,'Homepage fallback must never qualify as product search');
 assert.equal(resolver.resolveSearchRoute('snappshop','تصفیه هوا'),null,'SnappShop must remain hidden until its search host is verified');
-assert.equal(new URL(resolver.resolveRoute('snappshop','تصفیه هوا').url).hostname,'snapshop.ir', 'SnappShop entry links must use the requested snapshop.ir domain');
+assert.equal(new URL(resolver.resolveRoute('snappshop','تصفیه هوا').url).hostname,'snappshop.ir', 'SnappShop entry links must use the official snappshop.ir domain');
+assert.equal(new URL(kb.catalog.snappshop.homepage).hostname,'snappshop.ir', 'SnappShop catalog homepage must use the official snappshop.ir domain');
 assert.equal(resolver.resolveSearchRoute('meghdadit','لوازم جانبی دیجیتال'),null,'Meghdad IT must remain hidden until its search route is reachable');
 assert.equal(resolver.resolveSearchRoute('iranmiz','میز اداری'),null,'A relevant merchant without a verified query URL must not qualify');
 

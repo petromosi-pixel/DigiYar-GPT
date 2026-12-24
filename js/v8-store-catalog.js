@@ -141,7 +141,7 @@ var DOMAIN_PROFILES={
  accessories:{specialties:['اکسسوری و لوازم جانبی'],signals:['اکسسوری','لوازم جانبی','قاب','گلس','کیف','ساعت','عینک']}
 };
 if(C['digikala'])C['digikala'].homepage=C['digikala'].homepage||'https://www.digikala.com/';
-if(C['snappshop'])C['snappshop'].homepage=C['snappshop'].homepage||'https://snapshop.ir/';
+if(C['snappshop'])C['snappshop'].homepage='https://snappshop.ir/';
 if(C['torob'])C['torob'].homepage=C['torob'].homepage||'https://torob.com/';
 if(C['basalam'])C['basalam'].homepage=C['basalam'].homepage||'https://basalam.com/';
 if(C['esam'])C['esam'].homepage=C['esam'].homepage||'https://esam.ir/';

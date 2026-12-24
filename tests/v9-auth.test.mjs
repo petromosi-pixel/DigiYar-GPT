@@ -267,3 +267,32 @@ test('cookie auth preserves a signed-in state when Web Locks are unavailable at 
   await assert.rejects(api.refresh(), /refresh_coordination_unavailable/);
   assert.equal(api.getState().signedIn, true);
 });
+
+test('Google login starts a same-tab OAuth redirect without relying on popups', async () => {
+  const { api, root } = createCookieClient();
+  let destination = '';
+  root.location.assign = url => { destination = url; };
+  const handlers = {};
+  const status = { textContent: '', setAttribute() {} };
+  const googleButton = { disabled: false, textContent: '' };
+  const container = {
+    innerHTML: '',
+    getAttribute(name) { return name === 'data-auth-view' ? 'login' : null; },
+    setAttribute() {},
+    addEventListener(type, handler) { handlers[type] = handler; },
+    querySelector() { return status; },
+    contains() { return true; }
+  };
+  api.render(container);
+  await handlers.click({
+    target: {
+      closest(selector) {
+        return selector === '[data-auth-google]' ? googleButton : null;
+      }
+    }
+  });
+  assert.equal(destination, '/api/auth/google');
+  assert.equal(googleButton.disabled, true);
+  assert.match(status.textContent, /انتقال امن/);
+  assert.doesNotMatch(clientSource, /root\.open\('\/api\/auth\/google/);
+});

@@ -260,19 +260,19 @@
       var googleButton = event.target.closest('[data-auth-google]');
       if (googleButton) {
         googleButton.disabled = true;
-        googleButton.textContent = 'در حال باز کردن پنجره گوگل…';
-        var popup = null;
+        googleButton.textContent = 'در حال انتقال به گوگل…';
+        setStatus(container, 'در حال انتقال امن به صفحه ورود گوگل…', false);
         try {
-          popup = root.open('/api/auth/google?popup=1', 'digiyar-google-oauth',
-            'popup=yes,width=520,height=680,resizable=yes,scrollbars=yes');
-        } catch (_) {}
-        if (!popup) {
+          if (root.location && typeof root.location.assign === 'function') {
+            root.location.assign('/api/auth/google');
+          } else if (root.location) {
+            root.location.href = '/api/auth/google';
+          }
+        } catch (_) {
           googleButton.disabled = false;
           googleButton.textContent = 'ورود با حساب گوگل';
-          setStatus(container, 'مرورگر پنجره ورود گوگل را مسدود کرد؛ اجازه بازشدن پنجره را فعال کن.', true);
-          return;
+          setStatus(container, 'انتقال به صفحه ورود گوگل انجام نشد. دوباره تلاش کن.', true);
         }
-        setStatus(container, 'ورود گوگل در پنجره جداگانه در حال انجام است…', false);
         return;
       }
       var mode = event.target.closest('[data-auth-mode]');
