@@ -7,7 +7,13 @@ const kb = window.DigiYarStoreBusinessDomains;
 const resolver = window.DigiYarStoreSearchUrl;
 
 const ids = kb.ids();
-assert.equal(ids.length, 99, 'The canonical catalog excludes Daru24 and contains 99 active stores');
+assert.equal(ids.length, 116, 'The canonical catalog includes 17 additional merchants and excludes Daru24');
+for (const id of ["tapsishop","parsghate","mashinkhan","badaneshargh","snappmarket","tapsimarket","digikalajet","amiran","sorena","etkala","etkaline","dailymarket","hyperstar","whalemarket","snappfood","tapsifood","jooyeshgar"]) assert.ok(ids.includes(id), `New merchant must be in the canonical knowledge base: ${id}`);
+assert.ok(kb.byDomain.auto.storeIds.includes('parsghate'));
+assert.ok(kb.byDomain.supermarket.storeIds.includes('snappmarket'));
+assert.ok(kb.byDomain.food_delivery.storeIds.includes('snappfood'));
+assert.ok(kb.byDomain.affiliate_network.storeIds.includes('jooyeshgar'));
+assert.ok(kb.byType.general.storeIds.includes('tapsishop'));
 assert.ok(kb.domainTitles.digital && kb.domainTitles.education && kb.domainTitles.auto_service,
   'The canonical taxonomy must cover product and service domains');
 assert.ok(kb.byDomain.education.storeIds.includes('maktabkhooneh'));

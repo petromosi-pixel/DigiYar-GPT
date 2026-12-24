@@ -13,6 +13,10 @@ assert.ok(kb.catalog.meghdadit.domains.includes('accessories'));
 assert.ok(kb.catalog.meghdadit.products.some(x => /لوازم جانبی دیجیتال/.test(x)),
   'Meghdad IT must be represented in the digital-accessories inventory');
 
+for (const id of ["tapsishop","parsghate","mashinkhan","badaneshargh","snappmarket","tapsimarket","digikalajet","amiran","sorena","etkala","etkaline","dailymarket","hyperstar","whalemarket","snappfood","tapsifood","jooyeshgar"]) {
+  assert.equal(resolver.hasHandler(id), true, `New merchant must have a safe canonical route: ${id}`);
+  assert.equal(resolver.resolveRoute(id, 'نمونه کالا').kind, 'homepage_fallback');
+}
 const digikala = resolver.resolve('digikala', 'گوشی موبایل');
 assert.match(digikala, /^https:\/\/www\.digikala\.com\/search\/\?q=/);
 assert.match(decodeURIComponent(digikala), /گوشی موبایل/);
@@ -68,6 +72,14 @@ for (const id of kb.ids()) {
   assert.ok(route && /^https:\/\//.test(route.url), `Every catalog store must have a safe route: ${id}`);
   assert.ok(['search', 'homepage_fallback'].includes(route.kind), `Route kind must be explicit: ${id}`);
   assert.equal(resolver.hasHandler(id), true, `Every catalog store must be routable: ${id}`);
+}
+
+const { readFile } = await import('node:fs/promises');
+const hooshyarSource = await readFile(new URL('../js/v8-hooshyar-engine.js', import.meta.url), 'utf8');
+const otherStoresSource = await readFile(new URL('../js/v8-ui.js', import.meta.url), 'utf8');
+for (const [id, file] of Object.entries({"tapsishop":"تپسی شاپ.webp","parsghate":"پارس قطعه.webp","mashinkhan":"ماشین خان.webp","badaneshargh":"بدنه شرق.webp","snappmarket":"اسنپ مارکت.webp","tapsimarket":"تپسی مارکت.webp","digikalajet":"دیجی کالا جت.webp","amiran":"امیران.webp","sorena":"سورنا.webp","etkala":"اتکالا.webp","etkaline":"اتکالاین.webp","dailymarket":"دیلی مارکت.webp","hyperstar":"هایپر استار.webp","whalemarket":"وال مارکت.webp","snappfood":"اسنپ فود.webp","tapsifood":"تپسی فود.webp","jooyeshgar":"جویشگر.webp"})) {
+  assert.ok(hooshyarSource.includes(id+":'"+file+"'"), `Hooshyar must map the logo for ${id}`);
+  assert.ok(otherStoresSource.includes("'"+file+"'"), `Store directory must include the logo for ${id}`);
 }
 
 console.log('V8 active search resolver contract: PASS');
