@@ -1,7 +1,7 @@
 /* DigiYar — Popular Stores discovery module */
 (function(){
 'use strict';
-var VERSION='8.0.0-hooshyar-engine.19';
+var VERSION='8.0.0-hooshyar-engine.20';
 var DOMAIN_META={
  digital:{title:'دیجیتال و موبایل',icon:'📱',subtitle:'از گوشی و لپ‌تاپ تا مقایسهٔ قیمت و لوازم جانبی',sub:['موبایل و تبلت','لپ‌تاپ و کامپیوتر','مقایسهٔ قیمت','لوازم جانبی']},
  accessories:{title:'لوازم جانبی دیجیتال',icon:'🎧',subtitle:'برای پیدا کردن لوازم جانبی متناسب با دستگاهت',sub:['قاب و محافظ','شارژر و کابل','صوتی و گجت']},
@@ -516,6 +516,24 @@ function render(){
  var STORE_LOGOS={};
  Object.keys(STORE_LOGOS_RAW).forEach(function(name){STORE_LOGOS[normalize(name)]=STORE_LOGOS_RAW[name];});
  var STORE_LOGOS_BY_ID={
+  tapsishop:'تپسی شاپ.webp',
+  parsghate:'پارس قطعه.webp',
+  mashinkhan:'ماشین خان.webp',
+  badaneshargh:'بدنه شرق.webp',
+  snappmarket:'اسنپ مارکت.webp',
+  tapsimarket:'تپسی مارکت.webp',
+  digikalajet:'دیجی کالا جت.webp',
+  amiran:'امیران.webp',
+  sorena:'سورنا.webp',
+  etkala:'اتکالا.webp',
+  etkaline:'اتکالاین.webp',
+  dailymarket:'دیلی مارکت.webp',
+  hyperstar:'هایپر استار.webp',
+  whalemarket:'وال مارکت.webp',
+  snappfood:'اسنپ فود.webp',
+  tapsifood:'تپسی فود.webp',
+  jooyeshgar:'جویشگر.webp',
+
   divar:'دیوار.webp',
   sheypoor:'شیپور.webp',
   mobileir:'موبایل آی آر.webp',
