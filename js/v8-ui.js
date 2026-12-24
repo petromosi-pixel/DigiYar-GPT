@@ -108,17 +108,25 @@ form.addEventListener('submit',e=>{e.preventDefault();const data=Object.fromEntr
 }
 function syncFooterAccountAvatar(){
 const button=document.querySelector('#v6FooterNav [data-v6-action="account"]');if(!button)return;
-let profile={};try{profile=JSON.parse(localStorage.getItem('digiyar-account-profile-v1')||localStorage.getItem('digiyar-v5-profile')||'{}')||{}}catch(e){}
-const avatar=String(profile.avatarData||'');
-const valid=/^data:image\/(?:jpeg|png|webp);base64,/i.test(avatar);
+const state=window.DigiYarAuth&&typeof window.DigiYarAuth.getState==='function'?window.DigiYarAuth.getState():null;
+const keys=[];
+if(state&&state.signedIn&&state.userId){const id=String(state.userId);keys.push('digiyar-account-profile-v1:'+id,'digiyar-v5-profile:'+id);}
+keys.push('digiyar-account-profile-v1','digiyar-v5-profile');
+let avatar='';
+for(const key of keys){try{const profile=JSON.parse(localStorage.getItem(key)||'null');if(profile&&profile.avatarData){avatar=String(profile.avatarData);break;}}catch(e){}}
+let valid=/^data:image\/(?:jpeg|png|webp);base64,/i.test(avatar);
+if(!valid&&avatar){try{const url=new URL(avatar,location.href);valid=url.protocol==='https:'||(url.origin===location.origin&&(url.protocol==='http:'||url.protocol==='https:'));}catch(e){valid=false;}}
 const icon=button.querySelector('svg');
 let image=button.querySelector('.v6-footer-account-avatar');
 if(!valid){if(image)image.remove();button.classList.remove('has-custom-avatar');if(icon)icon.style.removeProperty('display');return;}
-if(!image){image=document.createElement('img');image.className='v6-footer-account-avatar';image.alt='';image.setAttribute('aria-hidden','true');button.insertBefore(image,icon||button.firstChild);}
+if(!image){image=document.createElement('img');image.className='v6-footer-account-avatar';image.alt='';image.setAttribute('aria-hidden','true');image.referrerPolicy='no-referrer';image.addEventListener('error',function(){image.remove();button.classList.remove('has-custom-avatar');if(icon)icon.style.removeProperty('display');},{once:true});button.insertBefore(image,icon||button.firstChild);}
 if(image.src!==avatar)image.src=avatar;
 button.classList.add('has-custom-avatar');
 if(icon)icon.style.setProperty('display','none','important');
 }
+window.syncFooterAccountAvatar=syncFooterAccountAvatar;
+window.addEventListener('digiyar:auth-state-changed',syncFooterAccountAvatar);
+window.addEventListener('storage',function(event){if(!event.key||/digiyar-(?:account-profile-v1|v5-profile)/.test(event.key))syncFooterAccountAvatar();});
 function openAccountDashboard(){
 const sheet=document.querySelector('.v6-nav-sheet'),backdrop=document.querySelector('.v6-nav-backdrop'),body=document.getElementById('v6SheetBody');
 if(!sheet||!backdrop||!body)return;

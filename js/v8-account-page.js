@@ -94,7 +94,7 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
     if(form)['name','family','phone','email','birthDate'].forEach(k=>{if(form.elements[k])form.elements[k].value=pr[k]||'';});
     $('.dyac-identity strong',page).textContent=(pr.name+' '+pr.family).trim()||server.email||'کاربر دیجی‌یار';
     $('.dyac-identity small',page).textContent=pr.phone||server.email||'حساب تأییدشده';
-    if(server.avatarUrl){const avatar=$('.dyac-avatar',page);avatar.innerHTML='<img src="'+esc(server.avatarUrl)+'" alt="عکس پروفایل">';}
+    if(server.avatarUrl){const avatar=$('.dyac-avatar',page);avatar.innerHTML='<img src="'+esc(server.avatarUrl)+'" alt="عکس پروفایل">';}if(typeof window.syncFooterAccountAvatar==='function')window.syncFooterAccountAvatar();
    }).catch(()=>{});
  }
  page.addEventListener('digiyar:auth-state-changed',hydrateAccountProfile);

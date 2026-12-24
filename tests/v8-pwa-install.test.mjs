@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const index = fs.readFileSync('index.html', 'utf8');
+const install = fs.readFileSync('js/v8-pwa-install.js', 'utf8');
+const ui = fs.readFileSync('js/v8-ui.js', 'utf8');
+const account = fs.readFileSync('js/v8-account-page.js', 'utf8');
+const sw = fs.readFileSync('sw.js', 'utf8');
+const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+
+assert.match(index, /js\/v8-pwa-install\.js\?v=1\.0\.0-pwa-install\.1/,
+  'The native PWA install controller must be loaded by the app');
+assert.match(install, /beforeinstallprompt/, 'The browser install event must be captured');
+assert.match(install, /event\.preventDefault\(\)/, 'The browser prompt must be deferred for the in-app button');
+assert.match(install, /installEvent\.prompt\(\)/, 'The in-app install button must invoke the real browser prompt');
+assert.match(install, /installEvent\.userChoice/, 'The install result must be awaited');
+assert.match(install, /appinstalled/, 'Successful installation must be detected');
+assert.match(install, /Add to Home Screen|افزودن به صفحهٔ اصلی/, 'Unsupported browsers must receive honest manual instructions');
+assert.match(install, /display-mode: standalone/, 'An installed standalone app must not show the install prompt');
+assert.match(sw, /js\/v8-pwa-install\.js\?v=1\.0\.0-pwa-install\.1/,
+  'The service worker shell must include the current install controller');
+assert.equal(manifest.display, 'standalone');
+assert.ok(manifest.icons.some(icon => icon.sizes === '256x256'));
+assert.ok(manifest.icons.some(icon => icon.sizes === '512x512'));
+
+assert.match(ui, /digiyar-account-profile-v1:'\+id/,
+  'The navigation avatar must read the signed-in user-scoped profile');
+assert.match(ui, /url\.protocol==='https:'/,
+  'The navigation avatar must accept a secure server-hosted image URL');
+assert.match(ui, /window\.syncFooterAccountAvatar=syncFooterAccountAvatar/,
+  'Avatar synchronization must be exposed to auth and account flows');
+assert.match(ui, /digiyar:auth-state-changed/,
+  'The navigation avatar must refresh after auth-state changes');
+assert.match(account, /if\(typeof window\.syncFooterAccountAvatar==='function'\)window\.syncFooterAccountAvatar\(\)/,
+  'Server profile hydration must refresh the navigation avatar');
+
+console.log('PWA install flow and account navigation avatar contracts: PASS');
