@@ -75,8 +75,10 @@
   }
 
   var MIN_SPLASH_DURATION = 3000;
+  var MAX_SPLASH_DURATION = 10000;
   var splashStartedAt = Date.now();
   var dismissTimer = null;
+  var failsafeTimer = null;
 
   function scheduleSplashDismissal() {
     if (dismissTimer !== null) window.clearTimeout(dismissTimer);
@@ -87,6 +89,7 @@
   function dismissSplash() {
     var splash = document.getElementById('splashScreen');
     if (!splash || navigator.onLine === false) return;
+    if (splash.getAttribute('data-dismissed') === 'true') return;
     var remaining = MIN_SPLASH_DURATION - (Date.now() - splashStartedAt);
     if (remaining > 0) {
       scheduleSplashDismissal();
@@ -94,6 +97,8 @@
     }
     if (splash.getAttribute('data-dismissed') === 'true') return;
     splash.setAttribute('data-dismissed', 'true');
+    if (dismissTimer !== null) { window.clearTimeout(dismissTimer); dismissTimer = null; }
+    if (failsafeTimer !== null) { window.clearTimeout(failsafeTimer); failsafeTimer = null; }
     splash.classList.add('splash-hidden');
     splash.setAttribute('aria-hidden', 'true');
     window.setTimeout(function () {
@@ -105,9 +110,12 @@
 
   function init() {
     var splash = document.getElementById('splashScreen');
-    if (!splash) return;
-    splash.setAttribute('aria-hidden', 'false');
-    splash.setAttribute('data-dismissed', 'false');
+    if (!splash || splash.getAttribute('data-splash-initialized') === 'true') return;
+    splash.setAttribute('data-splash-initialized', 'true');
+    if (splash.getAttribute('data-dismissed') !== 'true') {
+      splash.setAttribute('aria-hidden', 'false');
+      splash.setAttribute('data-dismissed', 'false');
+    }
     // Splash theme is explicit: app dark hooks win; otherwise splash stays light.
     var darkTheme = document.documentElement.classList.contains('v6-dark') ||
       document.body.classList.contains('v6-dark') ||
@@ -140,21 +148,26 @@
     var offlineNotice = splash.querySelector('.v8-splash-offline');
     function updateConnectionState() {
       var offline = navigator.onLine === false;
-      if (offlineNotice) offlineNotice.hidden = !offline;
+      var dismissed = splash.getAttribute('data-dismissed') === 'true';
+      if (offlineNotice) offlineNotice.hidden = !offline || dismissed;
       if (offline) {
         if (dismissTimer !== null) {
           window.clearTimeout(dismissTimer);
           dismissTimer = null;
         }
-        splash.classList.remove('splash-hidden');
-        splash.style.display = 'flex';
-        splash.setAttribute('aria-hidden', 'false');
-        splash.setAttribute('data-dismissed', 'false');
-      } else {
-        scheduleSplashDismissal();
+        if (!dismissed) {
+          splash.classList.remove('splash-hidden');
+          splash.style.display = 'flex';
+          splash.setAttribute('aria-hidden', 'false');
+        }
+        return;
       }
+      if (!dismissed) scheduleSplashDismissal();
     }
     updateConnectionState();
+    if (navigator.onLine !== false) {
+      failsafeTimer = window.setTimeout(dismissSplash, MAX_SPLASH_DURATION);
+    }
     window.addEventListener('offline', updateConnectionState);
     window.addEventListener('online', updateConnectionState);
   }

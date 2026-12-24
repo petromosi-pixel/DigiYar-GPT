@@ -1,6 +1,6 @@
 {
-  "name": "DigiYar V6",
-  "short_name": "DigiYar",
+  "name": "دیجی‌یار | دستیار دنیای دیجیتال",
+  "short_name": "دیجی‌یار",
   "description": "پلتفرم هوشمند برای تجربه بهترین خرید اینترنتی",
   "start_url": "./",
   "scope": "./",
@@ -33,5 +33,10 @@
       "text": "text",
       "url": "url"
     }
-  }
+  },
+  "id": "/",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ]
 }

@@ -1,7 +1,7 @@
 /* DigiYar V8 — canonical merchant catalog and business-domain knowledge base */
 (function(root){
 'use strict';
-var VERSION='8.0.0-store-catalog.4';
+var VERSION='8.0.0-store-catalog.5';
 var POPULAR_STORE_IDS=["digikala","snappshop","torob","basalam","technolife","gooshishop","janebi","dayan","iranmiz","chidahome","iransetkor","choobineh","banimode","jeanswest","modiseh","shixon","khanoumi","solokala","mootanroo","rojashop","darukade","neshatrokh","sportland","ninisite","taaghche","fidibo","hamrahmechanic","karnameh","yadakmarket","jobama","flytoday","safarmarket","faradars","daneshjooyar","sabzlearn"];
 var C={
 digikala:{name:'دیجی‌کالا',domains:['digital','furniture','fashion','beauty','health','supermarket','home','sports','kids','books','auto'],products:['موبایل','تبلت','لپ تاپ','کامپیوتر','لوازم جانبی','تصفیه هوا','لوازم خانگی','پوشاک','کفش','آرایشی','بهداشتی','خانه','ورزش','کودک','کتاب','خودرو','قرص','مکمل','ویتامین','کیف اداری', 'بخارشوی','جاروبرقی','فرش شوی','دستگاه مبل شوی','تمیزکننده مبل پارچه‌ای','ترازو آشپزخانه','ترازو هوشمند آشپزخانه','هواپز','سرخ کن بدون روغن','جارو رباتیک','جاروبرقی رباتیک','پایه مانیتور','هاب USB'],aliases:['فروشگاه عمومی','مارکت پلیس']},
@@ -141,7 +141,7 @@ var DOMAIN_PROFILES={
  accessories:{specialties:['اکسسوری و لوازم جانبی'],signals:['اکسسوری','لوازم جانبی','قاب','گلس','کیف','ساعت','عینک']}
 };
 if(C['digikala'])C['digikala'].homepage=C['digikala'].homepage||'https://www.digikala.com/';
-if(C['snappshop'])C['snappshop'].homepage=C['snappshop'].homepage||'https://snapp.shop/';
+if(C['snappshop'])C['snappshop'].homepage=C['snappshop'].homepage||'https://snapshop.ir/';
 if(C['torob'])C['torob'].homepage=C['torob'].homepage||'https://torob.com/';
 if(C['basalam'])C['basalam'].homepage=C['basalam'].homepage||'https://basalam.com/';
 if(C['esam'])C['esam'].homepage=C['esam'].homepage||'https://esam.ir/';
