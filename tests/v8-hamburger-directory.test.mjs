@@ -17,7 +17,7 @@ await import('../js/user-profile.js');
 const kb = window.DigiYarStoreBusinessDomains;
 const options = window.DigiYarGetSelectableStores();
 const ids = kb.ids();
-assert.equal(ids.length, 99, 'The canonical catalog should contain all 99 active stores');
+assert.equal(ids.length, 116, 'The canonical catalog should contain all 116 active stores');
 assert.equal(options.length, ids.length, 'The purchase-profile selector should expose every routable catalog store');
 assert.equal(new Set(options.map(store => store.id)).size, options.length, 'Store options must be unique');
 assert.equal(options[0].id, 'digikala', 'Existing popular-store ordering should be preserved');
