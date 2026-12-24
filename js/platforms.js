@@ -3,7 +3,7 @@
 'use strict';
 const platforms=[
 {id:'digikala',name:'دیجی‌کالا',tag:'خرید هوشمند',logo:'assets/digikala.png',url:'https://www.digikala.com/'},
-{id:'snappshop',name:'اسنپ‌شاپ',tag:'خرید آنلاین',logo:'assets/snappshop.png',url:'https://snapp.shop/'},
+{id:'snappshop',name:'اسنپ‌شاپ',tag:'خرید آنلاین',logo:'assets/snappshop.png',url:'https://snappshop.ir/'},
 {id:'torob',name:'ترب',tag:'مقایسه قیمت',logo:'assets/torob.png',url:'https://torob.com/'},
 {id:'basalam',name:'باسلام',tag:'بازار آنلاین',logo:'assets/basalam.png',url:'https://basalam.com/'},
 {id:'digiland',name:'دیجی‌لند',tag:'کالای دیجیتال و گیمینگ',logo:'assets/store-logos/دیجی لند.webp',url:'https://dgland.com/'},
@@ -11,7 +11,7 @@ const platforms=[
 ];
 const popularAffiliateStores=[
 {id:'digikala',name:'دیجی‌کالا',tagline:'لبخند به خانه می‌رسد',logo:'assets/digikala.png',mark:'DK',url:'https://www.digikala.com/',heroImage:'https://nopardazco.com/uploads/posts/2025-02/1740420674_digikalaonlinestore.webp',dealUrl:'https://www.digikala.com/incredible-offers/',accent:'#e6123d',dealLabel:'پیشنهادهای شگفت‌انگیز',dealText:'تخفیف‌های روز و پیشنهادهای ویژه دیجی‌کالا',dealIcon:'★'},
-{id:'snappshop',name:'اسنپ‌شاپ',tagline:'خرید آنلاین، ساده و سریع',logo:'assets/snappshop.png',mark:'SS',url:'https://snapp.shop/',heroImage:'https://media.licdn.com/dms/image/v2/D4D22AQHDf2aatEBNtg/feedshare-shrink_800/feedshare-shrink_800/0/1714553165781?e=2147483647&t=iDyEzcTuWM7tahTpDNm_8_I4fQ0G_GraM4gOfMz4CWk&v=beta',dealUrl:'https://snapp.shop/',accent:'#00b686',dealLabel:'پیشنهادهای ویژه',dealText:'پیشنهادهای ویژه و خرید آنلاین اسنپ‌شاپ',dealIcon:'٪'},
+{id:'snappshop',name:'اسنپ‌شاپ',tagline:'خرید آنلاین، ساده و سریع',logo:'assets/snappshop.png',mark:'SS',url:'https://snappshop.ir/',heroImage:'https://media.licdn.com/dms/image/v2/D4D22AQHDf2aatEBNtg/feedshare-shrink_800/feedshare-shrink_800/0/1714553165781?e=2147483647&t=iDyEzcTuWM7tahTpDNm_8_I4fQ0G_GraM4gOfMz4CWk&v=beta',dealUrl:'https://snappshop.ir/',accent:'#00b686',dealLabel:'پیشنهادهای ویژه',dealText:'پیشنهادهای ویژه و خرید آنلاین اسنپ‌شاپ',dealIcon:'٪'},
 {id:'torob',name:'ترب',tagline:'بهترین قیمت بازار',logo:'assets/torob.png',mark:'TR',url:'https://torob.com/',heroImage:'https://pbs.twimg.com/media/FKrh3q0VkAA0Azj.png',dealUrl:'https://torob.com/special-offers/',accent:'#ef4444',dealLabel:'پیشنهاد ویژه',dealText:'پیشنهادهای ویژه و قیمت‌های جذاب ترب',dealIcon:'⌁'},
 {id:'basalam',name:'باسلام',tagline:'بازار بی‌مرز',logo:'assets/basalam.png',mark:'BS',url:'https://basalam.com/',heroImage:'https://static.digiato.com/digiato/2019/01/Ba-Salam-1.jpg',dealUrl:'https://basalam.com/landings/my-discounts',accent:'#f97316',dealLabel:'تخفیف‌ها',dealText:'تخفیف‌ها و پیشنهادهای تازه باسلام',dealIcon:'✦'},
 {id:'khanoumi',name:'خانومی',tagline:'به خاطر خودت',logo:'assets/store-logos/khanoumi.svg',mark:'خ',url:'https://www.khanoumi.com/',accent:'#d946ef',dealLabel:'پیشنهادهای زیبایی',dealText:'محصولات منتخب زیبایی با پیشنهادهای ویژه',dealIcon:'♡'},
@@ -45,7 +45,7 @@ const popularAffiliateStores=[
 ];
 const popularStoreCardPresentation={
 "digikala":{logo:'assets/store-logos/'+encodeURIComponent("دیجی کالا.webp"),url:"https://www.digikala.com/",mark:"DK"},
-"snappshop":{logo:'assets/store-logos/'+encodeURIComponent("اسنپ شاپ.webp"),url:"https://snapp.shop/",mark:"SS"},
+"snappshop":{logo:'assets/store-logos/'+encodeURIComponent("اسنپ شاپ.webp"),url:"https://snappshop.ir/",mark:"SS"},
 "torob":{logo:'assets/store-logos/'+encodeURIComponent("ترب.webp"),url:"https://torob.com/",mark:"TR"},
 "basalam":{logo:'assets/store-logos/'+encodeURIComponent("باسلام.webp"),url:"https://basalam.com/",mark:"BS"},
 "technolife":{logo:'assets/store-logos/'+encodeURIComponent("تکنولایف.webp"),url:"https://www.technolife.com/",mark:"TL"},
