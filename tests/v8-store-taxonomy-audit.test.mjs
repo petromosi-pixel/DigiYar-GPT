@@ -24,6 +24,9 @@ assert.equal(kb.catalog.whalemarket.homepage, 'https://www.whalemarket.ir/');
 const { readFile } = await import('node:fs/promises');
 const hooshyarSource = await readFile(new URL('../js/v8-hooshyar-engine.js', import.meta.url), 'utf8');
 const otherStoresSource = await readFile(new URL('../js/v8-ui.js', import.meta.url), 'utf8');
+const pickerSource = await readFile(new URL('../js/v8-multi-store-picker.js', import.meta.url), 'utf8');
+assert.ok(hooshyarSource.includes("food_delivery:{title:'سفارش غذا و رستوران'"), 'Hooshyar discovery must expose the food-delivery domain');
+assert.ok(!pickerSource.includes('!resolver)return false'), 'The multi-store picker must not depend on the optional search URL resolver to render');
 for (const [id, file] of Object.entries({
   tapsishop:'تپسی شاپ.webp', parsghate:'پارس قطعه.webp', mashinkhan:'ماشین خان.webp',
   badaneshargh:'بدنه شرق.webp', snappmarket:'اسنپ مارکت.webp', tapsimarket:'تپسی مارکت.webp',

@@ -5,7 +5,7 @@ function byId(id){return document.getElementById(id);}
 function normName(value){return String(value||'').replace(/[\u200c\s]+/g,'').toLowerCase();}
 function start(){
  var select=byId('storeSelect'),kb=window.DigiYarStoreBusinessDomains,resolver=window.DigiYarStoreSearchUrl;
- if(!select||!kb||!kb.byType||!resolver)return false;
+ if(!select||!kb||!kb.byType)return false;
  var existing=byId('v8MultiStorePicker');if(existing)return true;
  /* Keep the picker catalog-complete; missing routes are reported by Hooshyar, not hidden from selection. */
  var available=new Set(Object.keys(kb.catalog||{}).map(String));
