@@ -54,8 +54,8 @@
   function googleAuthOrigin() {
     var hostname = String(root.location && root.location.hostname || '').toLowerCase();
     if (hostname === 'digi-yar-core.vercel.app') return 'https://digi-yar-core.vercel.app';
-    if (/^digi-yar-core-[a-z0-9-]+-digi-yar\\.vercel\\.app$/i.test(hostname)) {
-      return String(root.location.origin || ('https://' + hostname)).replace(/\\/$/, '');
+    if (/^digi-yar-core-[a-z0-9-]+-digi-yar\.vercel\.app$/i.test(hostname)) {
+      return String(root.location.origin || ('https://' + hostname)).replace(/\/$/, '');
     }
     return 'https://digi-yar-core.vercel.app';
   }

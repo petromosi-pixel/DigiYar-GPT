@@ -320,3 +320,26 @@ test('OAuth callback keeps credentials in the URL when server-side session estab
   assert.equal(cleaned, false, 'OAuth hash must remain available for retry after a transient server error');
   assert.equal(root.location.hash, callbackHash);
 });
+
+test('Google OAuth launched from localhost always uses the canonical DigiYar origin', async () => {
+  const { api, root } = createCookieClient();
+  root.location.hostname = 'localhost';
+  root.location.origin = 'http://localhost:3000';
+  let opened = '';
+  root.open = url => { opened = url; return { focus() {}, closed: false }; };
+  const handlers = {};
+  const status = { textContent: '', setAttribute() {} };
+  const button = { disabled: false, textContent: '' };
+  const container = {
+    innerHTML: '',
+    getAttribute(name) { return name === 'data-auth-view' ? 'login' : null; },
+    setAttribute() {},
+    addEventListener(type, handler) { handlers[type] = handler; },
+    querySelector() { return status; },
+    contains() { return true; }
+  };
+  api.render(container);
+  await handlers.click({ target: { closest(selector) { return selector === '[data-auth-google]' ? button : null; } } });
+  assert.equal(opened, 'https://digi-yar-core.vercel.app/api/auth/google?popup=1');
+  assert.doesNotMatch(opened, /localhost:3000/i);
+});
