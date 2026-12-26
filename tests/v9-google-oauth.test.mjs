@@ -47,6 +47,6 @@ test('Google OAuth popup callback returns to the canonical app with popup marker
  withSupabaseEnv(()=>{
   const res=response();handler({method:'GET',query:{action:'google',popup:'1'},headers:{host:'digi-yar-core.vercel.app',origin:'https://digi-yar-core.vercel.app'}},res);
   const target=new URL(res.headers.location);
-  assert.equal(target.searchParams.get('redirect_to'),'https://digi-yar-core.vercel.app/');
+  assert.equal(target.searchParams.get('redirect_to'),'https://digi-yar-core.vercel.app/?oauth_popup=1');
  });
 });
