@@ -52,7 +52,7 @@ module.exports = async function authHandler(req, res) {
     const callbackOrigin = isProduction ? PRODUCTION_ORIGIN : 'https://' + previewHost;
     const url = new URL(base + '/auth/v1/authorize');
     url.searchParams.set('provider', 'google');
-    url.searchParams.set('redirect_to', callbackOrigin + '/');
+    url.searchParams.set('redirect_to', callbackOrigin + '/?oauth_popup=1');
     url.searchParams.set('scopes', 'openid email profile');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Cache-Control', 'no-store, max-age=0');

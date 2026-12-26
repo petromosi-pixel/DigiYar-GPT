@@ -268,10 +268,13 @@ test('cookie auth preserves a signed-in state when Web Locks are unavailable at 
   assert.equal(api.getState().signedIn, true);
 });
 
-test('Google login starts a same-tab OAuth redirect without relying on popups', async () => {
+test('Google login opens a separate OAuth window and keeps the current account page loaded', async () => {
   const { api, root } = createCookieClient();
-  let destination = '';
-  root.location.assign = url => { destination = url; };
+  let opened = null;
+  const popup = { focus() {}, closed: false };
+  root.open = (...args) => { opened = args; return popup; };
+  let assigned = '';
+  root.location.assign = url => { assigned = url; };
   const handlers = {};
   const status = { textContent: '', setAttribute() {} };
   const googleButton = { disabled: false, textContent: '' };
@@ -291,10 +294,13 @@ test('Google login starts a same-tab OAuth redirect without relying on popups', 
       }
     }
   });
-  assert.equal(destination, '/api/auth/google');
+  assert.equal(opened[0], '/api/auth/google?popup=1');
+  assert.equal(opened[1], 'digiyar-google-oauth');
+  assert.match(opened[2], /popup=yes/);
+  assert.equal(assigned, '', 'the installed app must not navigate away or restart');
   assert.equal(googleButton.disabled, true);
-  assert.match(status.textContent, /انتقال امن/);
-  assert.doesNotMatch(clientSource, /root\.open\('\/api\/auth\/google/);
+  assert.match(status.textContent, /این صفحه باز می‌ماند/);
+  assert.match(clientSource, /event\.source !== oauthPopup/);
 });
 
 test('OAuth callback keeps credentials in the URL when server-side session establishment fails', async () => {
