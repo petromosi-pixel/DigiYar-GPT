@@ -51,6 +51,14 @@
     try { if (typeof root.syncFooterAccountAvatar === 'function') root.syncFooterAccountAvatar(); } catch (_) {}
   }
   function apiUrl(action) { return SESSION_API + '?action=' + encodeURIComponent(action); }
+  function googleAuthOrigin() {
+    var hostname = String(root.location && root.location.hostname || '').toLowerCase();
+    if (hostname === 'digi-yar-core.vercel.app') return 'https://digi-yar-core.vercel.app';
+    if (/^digi-yar-core-[a-z0-9-]+-digi-yar\\.vercel\\.app$/i.test(hostname)) {
+      return String(root.location.origin || ('https://' + hostname)).replace(/\\/$/, '');
+    }
+    return 'https://digi-yar-core.vercel.app';
+  }
   async function request(action, body, method) {
     var hostname = String(root.location && root.location.hostname || '').toLowerCase();
     if (/(^|\.)(github\.io|pages\.dev)$/.test(hostname)) {
@@ -266,7 +274,7 @@
         googleButton.textContent = 'در انتظار تأیید گوگل…';
         setStatus(container, 'ورود گوگل در پنجرهٔ جداگانه انجام می‌شود؛ این صفحه باز می‌ماند.', false);
         try {
-          var popup = root.open('/api/auth/google?popup=1', 'digiyar-google-oauth',
+          var popup = root.open(googleAuthOrigin() + '/api/auth/google?popup=1', 'digiyar-google-oauth',
             'popup=yes,width=520,height=680,resizable=yes,scrollbars=yes');
           if (!popup) throw new Error('oauth_popup_blocked');
           oauthPopup = popup;

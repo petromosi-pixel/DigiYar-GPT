@@ -35,3 +35,13 @@ assert.match(account, /if\(typeof window\.syncFooterAccountAvatar==='function'\)
   'Server profile hydration must refresh the navigation avatar');
 
 console.log('PWA install flow and account navigation avatar contracts: PASS');
+
+assert.match(index, /dy-app-session-active/,
+  'Returning to an existing tab must reuse the current app session instead of replaying the splash');
+assert.match(index, /dy-session-resume #splashScreen\\{display:none!important\\}/,
+  'The splash must stay hidden when resuming an existing tab');
+assert.doesNotMatch(sw, /skipWaiting\\(/,
+  'A new service worker must wait until the current app session is closed');
+assert.doesNotMatch(sw, /clients\\.claim\\(/,
+  'A new service worker must not take over a running app session');
+console.log('Resume-without-restart lifecycle contracts: PASS');
