@@ -343,3 +343,22 @@ test('Google OAuth launched from localhost always uses the canonical DigiYar ori
   assert.equal(opened, 'https://digi-yar-core.vercel.app/api/auth/google?popup=1');
   assert.doesNotMatch(opened, /localhost:3000/i);
 });
+
+test('localhost app redirects to canonical DigiYar before any account request', async () => {
+  let requested = false;
+  let redirectedTo = '';
+  const { api, root } = createCookieClient({
+    fetchImpl: async () => {
+      requested = true;
+      return { ok: true, status: 200, json: async () => ({ signedIn: false, user: null }) };
+    }
+  });
+  root.location.hostname = 'localhost';
+  root.location.pathname = '/';
+  root.location.search = '?from=local';
+  root.location.hash = '#account';
+  root.location.replace = url => { redirectedTo = url; };
+  await assert.rejects(api.refresh(), /auth_redirecting/);
+  assert.equal(redirectedTo, 'https://digi-yar-core.vercel.app/?from=local#account');
+  assert.equal(requested, false);
+});

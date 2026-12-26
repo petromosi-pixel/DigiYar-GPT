@@ -61,9 +61,12 @@
   }
   async function request(action, body, method) {
     var hostname = String(root.location && root.location.hostname || '').toLowerCase();
-    if (/(^|\.)(github\.io|pages\.dev)$/.test(hostname)) {
+    if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0' ||
+        /(^|\.)(github\.io|pages\.dev)$/.test(hostname)) {
       var current = root.location || {};
-      var target = 'https://digi-yar-core.vercel.app/' +
+      var currentPath = String(current.pathname || '/');
+      var target = 'https://digi-yar-core.vercel.app' +
+        (currentPath.charAt(0) === '/' ? currentPath : '/' + currentPath) +
         (String(current.search || '').replace(/^\?/, '?')) +
         (String(current.hash || '').replace(/^#/, '#'));
       if (typeof current.replace === 'function') current.replace(target);
