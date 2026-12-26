@@ -294,7 +294,7 @@ test('Google login opens a separate OAuth window and keeps the current account p
       }
     }
   });
-  assert.equal(opened[0], '/api/auth/google?popup=1');
+  assert.equal(opened[0], 'https://digi-yar-core-preview123-digi-yar.vercel.app/api/auth/google?popup=1');
   assert.equal(opened[1], 'digiyar-google-oauth');
   assert.match(opened[2], /popup=yes/);
   assert.equal(assigned, '', 'the installed app must not navigate away or restart');
