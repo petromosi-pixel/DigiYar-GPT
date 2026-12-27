@@ -6,6 +6,7 @@ const install = fs.readFileSync('js/v8-pwa-install.js', 'utf8');
 const ui = fs.readFileSync('js/v8-ui.js', 'utf8');
 const account = fs.readFileSync('js/v8-account-page.js', 'utf8');
 const sw = fs.readFileSync('sw.js', 'utf8');
+const splash = fs.readFileSync('js/v8-splash.js', 'utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 
 assert.ok(index.includes('js/v8-pwa-install.js?v=1.0.0-pwa-install.3'),
@@ -23,14 +24,14 @@ assert.ok(install.includes('installEvent.userChoice'), 'The install result must 
 assert.match(install, /appinstalled/, 'Successful installation must be detected');
 assert.match(install, /Add to Home Screen|افزودن به صفحهٔ اصلی|افزودن به صفحه/, 'Unsupported browsers must receive honest manual instructions');
 assert.match(install, /display-mode: standalone/, 'An installed standalone app must not show the install prompt');
-assert.ok(!install.includes('fallbackTimer') && !install.includes('setTimeout'), 'Install availability and completion must not be decided by arbitrary timers');
+assert.ok(!install.includes('fallbackTimer') && install.includes('setTimeout(show, 5000)'), 'The prompt must use only the intentional five-second post-entry delay');
 assert.ok(install.includes('guideToggle.addEventListener'), 'The guide action must toggle its own collapsible panel');
 assert.ok(install.includes('if (!deferredPrompt)'), 'Manual guidance must not be mistaken for a native install prompt');
-assert.ok(sw.includes('v8-pwa-install.js?v=1.0.0-pwa-install.2'),
+assert.ok(sw.includes('v8-pwa-install.js?v=1.0.0-pwa-install.3'),
   'The service worker shell must include the current install controller');
-assert.ok(sw.includes('v8-pwa-install.css?v=1.0.0-pwa-install.1'),
+assert.ok(sw.includes('v8-pwa-install.css?v=1.0.0-pwa-install.2'),
   'The service worker shell must include the unified install bar styles');
-assert.ok(sw.includes('shell.139'), 'The service worker cache must be refreshed for the new install UI');
+assert.ok(sw.includes('shell.140'), 'The service worker cache must be refreshed for the new install UI');
 assert.equal(manifest.display, 'standalone');
 assert.ok(manifest.icons.some(icon => icon.sizes === '192x192'), 'Chrome installability requires a 192x192 app icon');
 assert.ok(manifest.icons.some(icon => icon.sizes === '256x256'));

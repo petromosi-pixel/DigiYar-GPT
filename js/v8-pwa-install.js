@@ -82,7 +82,6 @@
     installButton.disabled = false;
     installButton.textContent = 'نصب اپلیکیشن';
     if (statusText) statusText.textContent = 'نسخهٔ قابل نصب آماده است؛ برای نصب، دکمه را بزن.';
-    show();
   });
 
   window.addEventListener('appinstalled', function () {
