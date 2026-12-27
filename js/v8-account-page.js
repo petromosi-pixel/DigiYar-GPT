@@ -174,23 +174,4 @@ body.v6-dark #dyAccountPage{--dy-page:#101827;--dy-surface:#182437;--dy-control:
 }
 document.addEventListener('click',function(e){const b=e.target.closest('#v6FooterNav [data-v6-action="account"]');if(!b)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();if($('#dyAccountPage'))return;mount();},true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#dyAccountPage')){$('#dyAccountPage [data-back]')?.click()}});
-function openAccountAfterOAuth(){
- const params=new URLSearchParams(window.location.search||'');
- if(params.get('open_account')!=='1')return;
- let opened=false;
- function attempt(){
-  if(opened)return;
-  const state=window.DigiYarAuth&&window.DigiYarAuth.getState?window.DigiYarAuth.getState():null;
-  if(!state||!state.signedIn)return;
-  opened=true;
-  window.removeEventListener('digiyar:auth-state-changed',attempt);
-  mount();
-  params.delete('open_account');
-  const query=params.toString();
-  try{window.history.replaceState({},document.title,window.location.pathname+(query?'?'+query:'')+window.location.hash)}catch(_){}
- }
- window.addEventListener('digiyar:auth-state-changed',attempt);
- attempt();
-}
-openAccountAfterOAuth();
 })();

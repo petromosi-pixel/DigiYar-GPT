@@ -17,7 +17,7 @@ test('Google OAuth route returns production logins to production',()=>{
   assert.equal(target.origin,'https://sample.supabase.co');
   assert.equal(target.pathname,'/auth/v1/authorize');
   assert.equal(target.searchParams.get('provider'),'google');
-  assert.equal(target.searchParams.get('redirect_to'),'https://digi-yar-core.vercel.app/?open_account=1');
+  assert.equal(target.searchParams.get('redirect_to'),'https://digi-yar-core.vercel.app/');
   assert.match(res.headers['referrer-policy'],/no-referrer/);
  });
 });
@@ -27,7 +27,7 @@ test('Google OAuth route returns Preview logins to the same Preview deployment',
   const res=response();handler({method:'GET',query:{action:'google'},headers:{host:preview,origin:'https://'+preview}},res);
   const target=new URL(res.headers.location);
   assert.equal(res.statusCode,302);
-  assert.equal(target.searchParams.get('redirect_to'),'https://'+preview+'/?open_account=1');
+  assert.equal(target.searchParams.get('redirect_to'),'https://'+preview+'/');
  });
 });
 test('Google OAuth route supports forwarded Preview host when Origin is absent',()=>{
@@ -35,7 +35,7 @@ test('Google OAuth route supports forwarded Preview host when Origin is absent',
   const preview='digi-yar-core-679tg0ai5-digi-yar.vercel.app';
   const res=response();handler({method:'GET',query:{action:'google'},headers:{'x-forwarded-host':preview}},res);
   const target=new URL(res.headers.location);
-  assert.equal(target.searchParams.get('redirect_to'),'https://'+preview+'/?open_account=1');
+  assert.equal(target.searchParams.get('redirect_to'),'https://'+preview+'/');
  });
 });
 test('Google OAuth route rejects unknown hosts',()=>{
@@ -43,11 +43,19 @@ test('Google OAuth route rejects unknown hosts',()=>{
  assert.equal(res.statusCode,403);
 });
 
-
-test('Google OAuth returns to the account page on the canonical origin',()=>{
+test('Google OAuth popup callback returns to the canonical app with popup marker',()=>{
  withSupabaseEnv(()=>{
-  const res=response();handler({method:'GET',query:{action:'google'},headers:{host:'digi-yar-core.vercel.app',origin:'https://digi-yar-core.vercel.app'}},res);
+  const res=response();handler({method:'GET',query:{action:'google',popup:'1'},headers:{host:'digi-yar-core.vercel.app',origin:'https://digi-yar-core.vercel.app'}},res);
   const target=new URL(res.headers.location);
-  assert.equal(target.searchParams.get('redirect_to'),'https://digi-yar-core.vercel.app/?open_account=1');
+  assert.equal(target.searchParams.get('redirect_to'),'https://digi-yar-core.vercel.app/?oauth_popup=1');
+ });
+});
+
+test('Google OAuth popup callback is never built from a localhost development origin',()=>{
+ withSupabaseEnv(()=>{
+  const res=response();handler({method:'GET',query:{action:'google',popup:'1'},headers:{host:'digi-yar-core.vercel.app',origin:'https://digi-yar-core.vercel.app'}},res);
+  const target=new URL(res.headers.location);
+  assert.equal(target.searchParams.get('redirect_to'),'https://digi-yar-core.vercel.app/?oauth_popup=1');
+  assert.doesNotMatch(target.searchParams.get('redirect_to'),/localhost:3000/i);
  });
 });
