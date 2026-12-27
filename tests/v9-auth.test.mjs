@@ -365,6 +365,6 @@ test('localhost app redirects to canonical DigiYar before any account request', 
 
 
 test('Google OAuth always starts on the canonical app origin, never a relative localhost origin', () => {
-  assert.match(clientSource, /root\\.location\\.assign\\(googleAuthOrigin\\(\\) \\+ '\\/api\\/auth\\/google'\\)/);
-  assert.doesNotMatch(clientSource, /root\\.open\\('\\/api\\/auth\\/google\\?popup=1'/);
+  assert.ok(clientSource.includes("root.location.assign(googleAuthOrigin() + '/api/auth/google')"));
+  assert.ok(!clientSource.includes("root.open('/api/auth/google?popup=1'"));
 });
