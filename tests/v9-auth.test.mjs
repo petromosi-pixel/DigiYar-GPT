@@ -362,3 +362,9 @@ test('localhost app redirects to canonical DigiYar before any account request', 
   assert.equal(redirectedTo, 'https://digi-yar-core.vercel.app/?from=local#account');
   assert.equal(requested, false);
 });
+
+
+test('Google OAuth always starts on the canonical app origin, never a relative localhost origin', () => {
+  assert.match(clientSource, /root\\.location\\.assign\\(googleAuthOrigin\\(\\) \\+ '\\/api\\/auth\\/google'\\)/);
+  assert.doesNotMatch(clientSource, /root\\.open\\('\\/api\\/auth\\/google\\?popup=1'/);
+});

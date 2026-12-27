@@ -274,19 +274,8 @@
       var googleButton = event.target.closest('[data-auth-google]');
       if (googleButton) {
         googleButton.disabled = true;
-        googleButton.textContent = 'در انتظار تأیید گوگل…';
-        setStatus(container, 'ورود گوگل در پنجرهٔ جداگانه انجام می‌شود؛ این صفحه باز می‌ماند.', false);
-        try {
-          var popup = root.open(googleAuthOrigin() + '/api/auth/google?popup=1', 'digiyar-google-oauth',
-            'popup=yes,width=520,height=680,resizable=yes,scrollbars=yes');
-          if (!popup) throw new Error('oauth_popup_blocked');
-          oauthPopup = popup;
-          try { popup.focus(); } catch (_) {}
-        } catch (_) {
-          googleButton.disabled = false;
-          googleButton.textContent = 'ورود با حساب گوگل';
-          setStatus(container, 'مرورگر پنجرهٔ ورود گوگل را مسدود کرد. اجازهٔ بازشدن پنجره‌ها را فعال کن و دوباره تلاش کن.', true);
-        }
+        googleButton.textContent = 'در حال انتقال امن به ورود گوگل…';
+        root.location.assign(googleAuthOrigin() + '/api/auth/google');
         return;
       }
       var mode = event.target.closest('[data-auth-mode]');
