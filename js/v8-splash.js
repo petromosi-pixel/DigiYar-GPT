@@ -66,11 +66,11 @@
     new MutationObserver(fixAllStoreLogos).observe(target, { childList: true, subtree: true });
   }
 
-  function installPromptAnimationFix() {
+  function installStoreLogoStyleFix() {
     if (document.getElementById('digiyar-install-prompt-animation')) return;
     var style = document.createElement('style');
     style.id = 'digiyar-install-prompt-animation';
-    style.textContent = '@keyframes digiyarInstallPromptIn{from{opacity:0;transform:translate3d(-50%,-130%,0)}to{opacity:1;transform:translate3d(-50%,0,0)}}@keyframes digiyarInstallPromptOut{from{opacity:1;transform:translate3d(-50%,0,0)}to{opacity:0;transform:translate3d(-50%,-130%,0)}}#installPrompt.show{animation:digiyarInstallPromptIn .65s cubic-bezier(.22,1,.36,1) both;}#installPrompt.hiding{animation:digiyarInstallPromptOut .65s cubic-bezier(.22,.8,.25,1) both;}#installPrompt .install-prompt-icon{width:44px;height:44px;flex:0 0 44px;border-radius:10px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;}#installPrompt .install-prompt-icon img{width:100%;height:100%;object-fit:contain;padding:0;display:block;}#platforms .platform[data-store="khanoumi"] .platform-logo,#platforms .platform[data-store="janebi"] .platform-logo{padding:2px;border-radius:11px;}#platforms .platform[data-store="khanoumi"] .platform-logo img,#platforms .platform[data-store="janebi"] .platform-logo img{width:100%;height:100%;object-fit:cover;border-radius:8px;}';
+    style.textContent = '#platforms .platform[data-store="khanoumi"] .platform-logo,#platforms .platform[data-store="janebi"] .platform-logo{padding:2px;border-radius:11px;}#platforms .platform[data-store="khanoumi"] .platform-logo img,#platforms .platform[data-store="janebi"] .platform-logo img{width:100%;height:100%;object-fit:cover;border-radius:8px;}';
     document.head.appendChild(style);
   }
 
@@ -125,7 +125,7 @@
       document.body.getAttribute('data-theme') === 'dark';
     splash.setAttribute('data-splash-theme', darkTheme ? 'dark' : 'light');
 
-    installPromptAnimationFix();
+    installStoreLogoStyleFix();
 
     var installIcon = document.querySelector('#installPrompt .install-prompt-icon img');
     if (installIcon) {
