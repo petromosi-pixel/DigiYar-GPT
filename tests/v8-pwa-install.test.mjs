@@ -27,7 +27,7 @@ assert.ok(sw.includes('v8-pwa-install.js?v=1.0.0-pwa-install.2'),
   'The service worker shell must include the current install controller');
 assert.ok(sw.includes('v8-pwa-install.css?v=1.0.0-pwa-install.1'),
   'The service worker shell must include the unified install bar styles');
-assert.match(sw, /shell\\.139/, 'The service worker cache must be refreshed for the new install UI');
+assert.ok(sw.includes('shell.139'), 'The service worker cache must be refreshed for the new install UI');
 assert.equal(manifest.display, 'standalone');
 assert.ok(manifest.icons.some(icon => icon.sizes === '192x192'), 'Chrome installability requires a 192x192 app icon');
 assert.ok(manifest.icons.some(icon => icon.sizes === '256x256'));
