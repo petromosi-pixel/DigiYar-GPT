@@ -16,7 +16,7 @@ assert.match(index, /id="installGuide" class="install-guide" hidden/, 'The insta
 assert.match(index, /دیجی‌یار رو نصب کن[\s\S]*نصب/, 'The install prompt must show the requested title and install action');
 assert.ok(index.indexOf('install-prompt-icon') < index.indexOf('دیجی‌یار رو نصب کن') && index.indexOf('دیجی‌یار رو نصب کن') < index.indexOf('id="installBtn"') && index.indexOf('id="installBtn"') < index.indexOf('راهنمای نصب ›'), 'Install prompt elements must follow the requested order');
 assert.ok(install.includes('setTimeout(show, 5000)'), 'Install prompt must appear five seconds after app entry');
-assert.ok(splash.result.content.includes("window.dispatchEvent(new CustomEvent('digiyar:app-ready'))"), 'Splash dismissal must signal app entry');
+assert.ok(splash.includes("window.dispatchEvent(new CustomEvent('digiyar:app-ready'))"), 'Splash dismissal must signal app entry');
 assert.match(install, /beforeinstallprompt/, 'The browser install event must be captured');
 assert.ok(install.includes('event.preventDefault()'), 'The browser prompt must be deferred for the in-app button');
 assert.ok(install.includes('installEvent.prompt()'), 'The in-app install button must invoke the real browser prompt');
