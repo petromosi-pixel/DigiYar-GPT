@@ -268,11 +268,8 @@ test('cookie auth preserves a signed-in state when Web Locks are unavailable at 
   assert.equal(api.getState().signedIn, true);
 });
 
-test('Google login opens a separate OAuth window and keeps the current account page loaded', async () => {
+test('Google login navigates directly to the canonical OAuth route', async () => {
   const { api, root } = createCookieClient();
-  let opened = null;
-  const popup = { focus() {}, closed: false };
-  root.open = (...args) => { opened = args; return popup; };
   let assigned = '';
   root.location.assign = url => { assigned = url; };
   const handlers = {};
@@ -287,20 +284,10 @@ test('Google login opens a separate OAuth window and keeps the current account p
     contains() { return true; }
   };
   api.render(container);
-  await handlers.click({
-    target: {
-      closest(selector) {
-        return selector === '[data-auth-google]' ? googleButton : null;
-      }
-    }
-  });
-  assert.equal(opened[0], 'https://digi-yar-core-preview123-digi-yar.vercel.app/api/auth/google?popup=1');
-  assert.equal(opened[1], 'digiyar-google-oauth');
-  assert.match(opened[2], /popup=yes/);
-  assert.equal(assigned, '', 'the installed app must not navigate away or restart');
-  assert.equal(googleButton.disabled, true);
-  assert.match(status.textContent, /این صفحه باز می‌ماند/);
-  assert.match(clientSource, /event\.source !== oauthPopup/);
+  await handlers.click({target:{closest(selector){return selector==='[data-auth-google]'?googleButton:null;}}});
+  assert.equal(assigned,'https://digi-yar-core-preview123-digi-yar.vercel.app/api/auth/google');
+  assert.equal(googleButton.disabled,true);
+  assert.match(clientSource,/root\.location\.assign/);
 });
 
 test('OAuth callback keeps credentials in the URL when server-side session establishment fails', async () => {
@@ -325,8 +312,8 @@ test('Google OAuth launched from localhost always uses the canonical DigiYar ori
   const { api, root } = createCookieClient();
   root.location.hostname = 'localhost';
   root.location.origin = 'http://localhost:3000';
-  let opened = '';
-  root.open = url => { opened = url; return { focus() {}, closed: false }; };
+  let assigned = '';
+  root.location.assign = url => { assigned = url; };
   const handlers = {};
   const status = { textContent: '', setAttribute() {} };
   const button = { disabled: false, textContent: '' };
@@ -339,9 +326,9 @@ test('Google OAuth launched from localhost always uses the canonical DigiYar ori
     contains() { return true; }
   };
   api.render(container);
-  await handlers.click({ target: { closest(selector) { return selector === '[data-auth-google]' ? button : null; } } });
-  assert.equal(opened, 'https://digi-yar-core.vercel.app/api/auth/google?popup=1');
-  assert.doesNotMatch(opened, /localhost:3000/i);
+  await handlers.click({target:{closest(selector){return selector==='[data-auth-google]'?button:null;}}});
+  assert.equal(assigned,'https://digi-yar-core.vercel.app/api/auth/google');
+  assert.doesNotMatch(assigned,/localhost:3000/i);
 });
 
 test('localhost app redirects to canonical DigiYar before any account request', async () => {
