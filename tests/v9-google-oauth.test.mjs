@@ -35,7 +35,7 @@ test('Google OAuth route supports forwarded Preview host when Origin is absent',
   const preview='digi-yar-core-679tg0ai5-digi-yar.vercel.app';
   const res=response();handler({method:'GET',query:{action:'google'},headers:{'x-forwarded-host':preview}},res);
   const target=new URL(res.headers.location);
-  assert.equal(target.searchParams.get('redirect_to'),'https://'+preview+'/');
+  assert.equal(target.searchParams.get('redirect_to'),'https://'+preview+'/?open_account=1');
  });
 });
 test('Google OAuth route rejects unknown hosts',()=>{
