@@ -45,3 +45,10 @@ assert.ok(!sw.includes('skipWaiting('),
 assert.ok(!sw.includes('clients.claim('),
   'A new service worker must not take over a running app session');
 console.log('Resume-without-restart lifecycle contracts: PASS');
+
+const indexAuthVersion = index.match(/js\/v9-auth\.js\?v=([^"'\s]+)/)?.[1];
+const workerAuthVersion = sw.match(/\.\/js\/v9-auth\.js\?v=([^"'\s]+)/)?.[1];
+assert.ok(indexAuthVersion, 'The app shell must declare the current auth script version');
+assert.equal(workerAuthVersion, indexAuthVersion,
+  'The service-worker precache must not retain an older OAuth script than the app HTML');
+console.log('Auth script cache-version consistency: PASS');
