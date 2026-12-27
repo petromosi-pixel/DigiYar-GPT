@@ -67,9 +67,9 @@
   }
 
   function installStoreLogoStyleFix() {
-    if (document.getElementById('digiyar-install-prompt-animation')) return;
+    if (document.getElementById('digiyar-store-logo-style-fix')) return;
     var style = document.createElement('style');
-    style.id = 'digiyar-install-prompt-animation';
+    style.id = 'digiyar-store-logo-style-fix';
     style.textContent = '#platforms .platform[data-store="khanoumi"] .platform-logo,#platforms .platform[data-store="janebi"] .platform-logo{padding:2px;border-radius:11px;}#platforms .platform[data-store="khanoumi"] .platform-logo img,#platforms .platform[data-store="janebi"] .platform-logo img{width:100%;height:100%;object-fit:cover;border-radius:8px;}';
     document.head.appendChild(style);
   }
