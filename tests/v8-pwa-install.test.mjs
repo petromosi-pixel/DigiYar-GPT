@@ -52,3 +52,12 @@ assert.ok(indexAuthVersion, 'The app shell must declare the current auth script 
 assert.equal(workerAuthVersion, indexAuthVersion,
   'The service-worker precache must not retain an older OAuth script than the app HTML');
 console.log('Auth script cache-version consistency: PASS');
+
+const accountScriptVersion = index.match(/js\/v8-account-page\.js\?v=([^"'\\s]+)/)?.[1];
+const workerAccountVersion = sw.match(/\.\/js\/v8-account-page\.js\?v=([^"'\\s]+)/)?.[1];
+assert.ok(accountScriptVersion, 'The app must declare the current account page script version');
+assert.equal(workerAccountVersion, accountScriptVersion,
+  'The service-worker precache must not retain an older account page script');
+assert.match(account, /open_account/);
+assert.match(account, /digiyar:auth-state-changed/);
+console.log('OAuth account-page return and cache-version contracts: PASS');
