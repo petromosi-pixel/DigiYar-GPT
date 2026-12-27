@@ -8,8 +8,9 @@ const account = fs.readFileSync('js/v8-account-page.js', 'utf8');
 const sw = fs.readFileSync('sw.js', 'utf8');
 const splash = fs.readFileSync('js/v8-splash.js', 'utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+const css = fs.readFileSync('css/v8-pwa-install.css', 'utf8');
 
-assert.ok(index.includes('js/v8-pwa-install.js?v=1.0.0-pwa-install.3'),
+assert.ok(index.includes('js/v8-pwa-install.js?v=1.0.0-pwa-install.4'),
   'The native PWA install controller must be loaded by the app');
 assert.match(index, /id="installGuideToggle"/, 'The install guide must have a separate control');
 assert.match(index, /id="installGuide" class="install-guide" hidden/, 'The install guide must open as a collapsible panel');
@@ -20,18 +21,20 @@ assert.ok(splash.includes("window.dispatchEvent(new CustomEvent('digiyar:app-rea
 assert.match(install, /beforeinstallprompt/, 'The browser install event must be captured');
 assert.ok(install.includes('event.preventDefault()'), 'The browser prompt must be deferred for the in-app button');
 assert.ok(install.includes('installEvent.prompt()'), 'The in-app install button must invoke the real browser prompt');
+assert.ok(install.includes("promptBox.classList.add('hiding')") && install.includes('window.requestAnimationFrame'), 'The install prompt must animate smoothly in and out');
+assert.ok(css.includes('var(--dy-surface') && css.includes('var(--dy-text') && css.includes('var(--dy-border'), 'The install bar must follow the selected global theme');
 assert.ok(install.includes('installEvent.userChoice'), 'The install result must be awaited');
 assert.match(install, /appinstalled/, 'Successful installation must be detected');
-assert.match(install, /Add to Home Screen|افزودن به صفحهٔ اصلی|افزودن به صفحه/, 'Unsupported browsers must receive honest manual instructions');
+assert.ok(install.includes('اگر نصب از طریق دکمه نصب انجام نشد، در مرورگر خود، منو را باز کن؛ «نصب برنامه» یا «افزودن به صفحهٔ اصلی» را بزن و نصب را تأیید کن.'), 'The manual guide must use the exact requested instruction');
 assert.match(install, /display-mode: standalone/, 'An installed standalone app must not show the install prompt');
 assert.ok(!install.includes('fallbackTimer') && install.includes('setTimeout(show, 5000)'), 'The prompt must use only the intentional five-second post-entry delay');
 assert.ok(install.includes('guideToggle.addEventListener'), 'The guide action must toggle its own collapsible panel');
 assert.ok(install.includes('if (!deferredPrompt)'), 'Manual guidance must not be mistaken for a native install prompt');
-assert.ok(sw.includes('v8-pwa-install.js?v=1.0.0-pwa-install.3'),
+assert.ok(sw.includes('v8-pwa-install.js?v=1.0.0-pwa-install.4'),
   'The service worker shell must include the current install controller');
-assert.ok(sw.includes('v8-pwa-install.css?v=1.0.0-pwa-install.2'),
+assert.ok(sw.includes('v8-pwa-install.css?v=1.0.0-pwa-install.3'),
   'The service worker shell must include the unified install bar styles');
-assert.ok(sw.includes('shell.140'), 'The service worker cache must be refreshed for the new install UI');
+assert.ok(sw.includes('shell.141'), 'The service worker cache must be refreshed for the new install UI');
 assert.equal(manifest.display, 'standalone');
 assert.ok(manifest.icons.some(icon => icon.sizes === '192x192'), 'Chrome installability requires a 192x192 app icon');
 assert.ok(manifest.icons.some(icon => icon.sizes === '256x256'));

@@ -14,6 +14,7 @@
   var deferredPrompt = null;
   var appInstalled = false;
   var displayTimer = null;
+  var hideTimer = null;
 
   function scheduleDisplay() {
     if (displayTimer !== null) window.clearTimeout(displayTimer);
@@ -28,16 +29,28 @@
 
   function show() {
     if (appInstalled || isStandalone()) return;
-    promptBox.classList.remove('hidden');
-    promptBox.classList.add('show');
+    if (hideTimer !== null) {
+      window.clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+    promptBox.classList.remove('hidden', 'hiding');
     promptBox.setAttribute('aria-hidden', 'false');
+    window.requestAnimationFrame(function () {
+      if (!appInstalled && !isStandalone()) promptBox.classList.add('show');
+    });
   }
 
   function hide() {
+    if (hideTimer !== null) window.clearTimeout(hideTimer);
     promptBox.classList.remove('show');
-    promptBox.classList.add('hidden');
+    promptBox.classList.add('hiding');
     promptBox.setAttribute('aria-hidden', 'true');
     setGuide(false);
+    hideTimer = window.setTimeout(function () {
+      promptBox.classList.remove('hiding');
+      promptBox.classList.add('hidden');
+      hideTimer = null;
+    }, 700);
   }
 
   function setGuide(open) {
@@ -46,16 +59,7 @@
   }
 
   function getInstallGuide() {
-    var ua = String(window.navigator.userAgent || '');
-    var isAppleMobile = /iPad|iPhone|iPod/i.test(ua) ||
-      (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
-    if (isAppleMobile) {
-      return 'در Safari، دکمهٔ اشتراک‌گذاری را بزن؛ «افزودن به صفحهٔ اصلی» و سپس «افزودن» را انتخاب کن.';
-    }
-    if (/Android/i.test(ua)) {
-      return 'در Chrome، منوی سه‌نقطه را باز کن؛ «نصب برنامه» یا «افزودن به صفحهٔ اصلی» را بزن و نصب را تأیید کن.';
-    }
-    return 'در منوی مرورگر، گزینهٔ «Install app» یا «نصب صفحه به‌عنوان برنامه» را انتخاب و تأیید کن.';
+    return 'اگر نصب از طریق دکمه نصب انجام نشد، در مرورگر خود، منو را باز کن؛ «نصب برنامه» یا «افزودن به صفحهٔ اصلی» را بزن و نصب را تأیید کن.';
   }
 
   function openGuide() {
