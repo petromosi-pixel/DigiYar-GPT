@@ -101,6 +101,7 @@
     if (failsafeTimer !== null) { window.clearTimeout(failsafeTimer); failsafeTimer = null; }
     splash.classList.add('splash-hidden');
     splash.setAttribute('aria-hidden', 'true');
+    window.dispatchEvent(new CustomEvent('digiyar:app-ready'));
     window.setTimeout(function () {
       if (splash && splash.parentNode && splash.getAttribute('data-dismissed') === 'true') {
         splash.style.display = 'none';

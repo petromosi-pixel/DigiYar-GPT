@@ -13,6 +13,12 @@
 
   var deferredPrompt = null;
   var appInstalled = false;
+  var displayTimer = null;
+
+  function scheduleDisplay() {
+    if (displayTimer !== null) window.clearTimeout(displayTimer);
+    displayTimer = window.setTimeout(show, 5000);
+  }
 
   function isStandalone() {
     return !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
@@ -63,7 +69,12 @@
   }
 
   if (guideText) guideText.textContent = getInstallGuide();
-  show();
+  var splash = document.getElementById('splashScreen');
+  if (document.documentElement.classList.contains('dy-session-resume') || !splash || splash.getAttribute('data-dismissed') === 'true' || splash.classList.contains('splash-hidden')) {
+    scheduleDisplay();
+  } else {
+    window.addEventListener('digiyar:app-ready', scheduleDisplay, { once: true });
+  }
 
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();
@@ -76,6 +87,7 @@
 
   window.addEventListener('appinstalled', function () {
     appInstalled = true;
+    if (displayTimer !== null) window.clearTimeout(displayTimer);
     deferredPrompt = null;
     if (statusText) statusText.textContent = 'دیجی‌یار با موفقیت نصب شد.';
     hide();

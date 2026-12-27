@@ -8,11 +8,14 @@ const account = fs.readFileSync('js/v8-account-page.js', 'utf8');
 const sw = fs.readFileSync('sw.js', 'utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 
-assert.ok(index.includes('js/v8-pwa-install.js?v=1.0.0-pwa-install.2'),
+assert.ok(index.includes('js/v8-pwa-install.js?v=1.0.0-pwa-install.3'),
   'The native PWA install controller must be loaded by the app');
 assert.match(index, /id="installGuideToggle"/, 'The install guide must have a separate control');
 assert.match(index, /id="installGuide" class="install-guide" hidden/, 'The install guide must open as a collapsible panel');
-assert.match(index, /نصب اپلیکیشن/, 'The primary action must clearly install the app');
+assert.match(index, /دیجی‌یار رو نصب کن[\s\S]*نصب/, 'The install prompt must show the requested title and install action');
+assert.ok(index.indexOf('install-prompt-icon') < index.indexOf('دیجی‌یار رو نصب کن') && index.indexOf('دیجی‌یار رو نصب کن') < index.indexOf('id="installBtn"') && index.indexOf('id="installBtn"') < index.indexOf('راهنمای نصب ›'), 'Install prompt elements must follow the requested order');
+assert.ok(install.includes('setTimeout(show, 5000)'), 'Install prompt must appear five seconds after app entry');
+assert.ok(splash.result.content.includes("window.dispatchEvent(new CustomEvent('digiyar:app-ready'))"), 'Splash dismissal must signal app entry');
 assert.match(install, /beforeinstallprompt/, 'The browser install event must be captured');
 assert.ok(install.includes('event.preventDefault()'), 'The browser prompt must be deferred for the in-app button');
 assert.ok(install.includes('installEvent.prompt()'), 'The in-app install button must invoke the real browser prompt');
