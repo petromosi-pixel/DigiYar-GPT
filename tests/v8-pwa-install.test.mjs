@@ -10,13 +10,16 @@ const splash = fs.readFileSync('js/v8-splash.js', 'utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 const css = fs.readFileSync('css/v8-pwa-install.css', 'utf8');
 
-assert.ok(index.includes('js/v8-pwa-install.js?v=1.0.0-pwa-install.4'),
+assert.ok(index.includes('js/v8-pwa-install.js?v=1.0.0-pwa-install.5'),
   'The native PWA install controller must be loaded by the app');
 assert.match(index, /id="installGuideToggle"/, 'The install guide must have a separate control');
 assert.match(index, /id="installGuide" class="install-guide" hidden/, 'The install guide must open as a collapsible panel');
 assert.match(index, /دیجی‌یار رو نصب کن[\s\S]*نصب/, 'The install prompt must show the requested title and install action');
 assert.ok(index.indexOf('install-prompt-icon') < index.indexOf('دیجی‌یار رو نصب کن') && index.indexOf('دیجی‌یار رو نصب کن') < index.indexOf('id="installBtn"') && index.indexOf('id="installBtn"') < index.indexOf('راهنمای نصب ›'), 'Install prompt elements must follow the requested order');
 assert.ok(install.includes('setTimeout(show, 5000)'), 'Install prompt must appear five seconds after app entry');
+assert.ok(install.includes('void promptBox.offsetWidth;'), 'The hidden starting layout must be committed before the entrance transition');
+assert.ok(index.includes('id="installBtn" class="install-prompt-button" type="button">نصب دیجی‌یار</button>'), 'The install action must be labeled نصب دیجی‌یار');
+assert.ok(install.includes("installButton.textContent = 'نصب دیجی‌یار';"), 'The native install button must retain the requested label after browser responses');
 assert.ok(splash.includes("window.dispatchEvent(new CustomEvent('digiyar:app-ready'))"), 'Splash dismissal must signal app entry');
 assert.match(install, /beforeinstallprompt/, 'The browser install event must be captured');
 assert.ok(install.includes('event.preventDefault()'), 'The browser prompt must be deferred for the in-app button');
@@ -30,11 +33,11 @@ assert.match(install, /display-mode: standalone/, 'An installed standalone app m
 assert.ok(!install.includes('fallbackTimer') && install.includes('setTimeout(show, 5000)'), 'The prompt must use only the intentional five-second post-entry delay');
 assert.ok(install.includes('guideToggle.addEventListener'), 'The guide action must toggle its own collapsible panel');
 assert.ok(install.includes('if (!deferredPrompt)'), 'Manual guidance must not be mistaken for a native install prompt');
-assert.ok(sw.includes('v8-pwa-install.js?v=1.0.0-pwa-install.4'),
+assert.ok(sw.includes('v8-pwa-install.js?v=1.0.0-pwa-install.5'),
   'The service worker shell must include the current install controller');
 assert.ok(sw.includes('v8-pwa-install.css?v=1.0.0-pwa-install.3'),
   'The service worker shell must include the unified install bar styles');
-assert.ok(sw.includes('shell.141'), 'The service worker cache must be refreshed for the new install UI');
+assert.ok(sw.includes('shell.142'), 'The service worker cache must be refreshed for the new install UI');
 assert.equal(manifest.display, 'standalone');
 assert.ok(manifest.icons.some(icon => icon.sizes === '192x192'), 'Chrome installability requires a 192x192 app icon');
 assert.ok(manifest.icons.some(icon => icon.sizes === '256x256'));

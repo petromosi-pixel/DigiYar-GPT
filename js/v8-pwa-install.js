@@ -35,6 +35,8 @@
     }
     promptBox.classList.remove('hidden', 'hiding');
     promptBox.setAttribute('aria-hidden', 'false');
+    // Commit the hidden starting state before toggling the visible state so CSS transition always runs.
+    void promptBox.offsetWidth;
     window.requestAnimationFrame(function () {
       if (!appInstalled && !isStandalone()) promptBox.classList.add('show');
     });
@@ -84,7 +86,7 @@
     event.preventDefault();
     deferredPrompt = event;
     installButton.disabled = false;
-    installButton.textContent = 'نصب اپلیکیشن';
+    installButton.textContent = 'نصب دیجی‌یار';
     if (statusText) statusText.textContent = 'نسخهٔ قابل نصب آماده است؛ برای نصب، دکمه را بزن.';
   });
 
@@ -117,12 +119,12 @@
         if (statusText) statusText.textContent = 'درخواست پذیرفته شد؛ تکمیل نصب را در پنجرهٔ مرورگر دنبال کن.';
       } else {
         installButton.disabled = false;
-        installButton.textContent = 'نصب اپلیکیشن';
+        installButton.textContent = 'نصب دیجی‌یار';
         if (statusText) statusText.textContent = 'درخواست نصب لغو شد. برای نصب دستی، راهنما را باز کن.';
       }
     } catch (error) {
       installButton.disabled = false;
-      installButton.textContent = 'نصب اپلیکیشن';
+      installButton.textContent = 'نصب دیجی‌یار';
       if (statusText) statusText.textContent = 'مرورگر نتوانست پنجرهٔ نصب را باز کند؛ راهنمای نصب را ببین.';
       openGuide();
     }
