@@ -29,7 +29,7 @@ function prepare(input){
 function installStyle(){
  if(root.document.getElementById('v8-membership-comparison-style'))return;
  var style=root.document.createElement('style');style.id='v8-membership-comparison-style';
- style.textContent='#v8MembershipComparison{margin-top:14px}#v8MembershipComparison .v8-mc-grid-wrap{overflow-x:auto;margin-top:12px;border:1px solid var(--dy-border,rgba(42,65,105,.14));border-radius:12px}#v8MembershipComparison table{width:100%;min-width:560px;border-collapse:collapse;font-size:12px}#v8MembershipComparison th,#v8MembershipComparison td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--dy-border,rgba(42,65,105,.12));vertical-align:middle}#v8MembershipComparison th:first-child,#v8MembershipComparison td:first-child{font-weight:800;background:var(--dy-surface-raised,rgba(42,65,105,.045))}#v8MembershipComparison a{display:inline-block;color:var(--dy-link,#2876bd);font-size:10px;margin-top:5px}#v8MembershipComparison .v8-mc-summary{font-size:11px;text-align:center;margin:10px 0;color:var(--dy-text,inherit)}#v8MembershipComparison .v8-mc-cheapest{font-weight:900;color:var(--dy-success,#16834a)}';
+ style.textContent='#v8MembershipComparison{margin-top:14px}#v8MembershipComparison .v8-mc-grid-wrap{overflow-x:auto;margin-top:12px;border:1px solid var(--dy-border,rgba(42,65,105,.14));border-radius:12px}#v8MembershipComparison table{width:100%;min-width:560px;border-collapse:collapse;font-size:12px}#v8MembershipComparison th,#v8MembershipComparison td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--dy-border,rgba(42,65,105,.12));vertical-align:middle}#v8MembershipComparison th:first-child,#v8MembershipComparison td:first-child{font-weight:800;background:var(--dy-surface-raised,rgba(42,65,105,.045))}#v8MembershipComparison a{display:inline-block;color:var(--dy-link,#2876bd);font-size:10px;margin-top:5px}#v8MembershipComparison .v8-mc-summary{font-size:11px;text-align:center;margin:10px 0;color:var(--dy-text,inherit)}#v8MembershipComparison .v8-mc-cheapest{font-weight:900;color:var(--dy-success,#16834a)}#v8MembershipComparison .v8-mc-savings-item{margin:10px 0;padding:12px;border:1px solid var(--dy-border,rgba(42,65,105,.14));border-radius:12px}#v8MembershipComparison .v8-mc-savings-item strong{display:block;text-align:center}#v8MembershipComparison .v8-mc-savings-item p{text-align:center;font-size:11px;line-height:1.8}';
  root.document.head.appendChild(style);
 }
 function render(result,query){
@@ -67,6 +67,21 @@ function render(result,query){
   var diff=root.document.createElement('p');diff.className='v8-mc-summary';
   diff.textContent='اختلاف قیمت کمترین و بیشترین پیشنهاد: '+new Intl.NumberFormat('fa-IR').format(result.priceComparison.difference)+' تومان';
   host.appendChild(diff);
+ }
+ var verified=result.verifiedPriceComparison;
+ if(verified&&verified.available&&Array.isArray(verified.comparisons)){
+  var heading=root.document.createElement('p');heading.className='v8-mc-summary';heading.textContent='صرفه‌جویی احتمالی برای کالای کاملاً یکسان';host.appendChild(heading);
+  verified.comparisons.forEach(function(item){
+   var card=root.document.createElement('section');card.className='v8-mc-savings-item';
+   var name=root.document.createElement('strong');name.textContent=item.brand+' '+item.model;card.appendChild(name);
+   var low=root.document.createElement('p');low.textContent='کمترین قیمت معتبر: '+new Intl.NumberFormat('fa-IR').format(item.lowestOffer.priceToman)+' تومان در '+item.lowestOffer.store;card.appendChild(low);
+   var high=root.document.createElement('p');high.textContent='بالاترین قیمت معتبر: '+new Intl.NumberFormat('fa-IR').format(item.highestOffer.priceToman)+' تومان در '+item.highestOffer.store;card.appendChild(high);
+   var saving=root.document.createElement('p');saving.textContent='صرفه‌جویی احتمالی: '+new Intl.NumberFormat('fa-IR').format(item.potentialSavingsToman)+' تومان ('+new Intl.NumberFormat('fa-IR').format(item.savingsPercent)+'٪)';card.appendChild(saving);
+   var link=root.document.createElement('a');link.href=item.lowestOffer.productUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='مشاهدهٔ کالا در '+item.lowestOffer.store;card.appendChild(link);
+   var note=root.document.createElement('p');note.textContent=item.disclaimer;card.appendChild(note);host.appendChild(card);
+  });
+ }else{
+  var noVerified=root.document.createElement('p');noVerified.className='v8-mc-summary';noVerified.textContent='برای این جست‌وجو هنوز دو قیمت تازه و تأییدشده از دو فروشگاه مستقل برای یک مدل و واریانت کاملاً یکسان در دسترس نیست؛ بنابراین صرفه‌جویی قطعی نمایش داده نمی‌شود.';host.appendChild(noVerified);
  }
  host.hidden=false;
 }
